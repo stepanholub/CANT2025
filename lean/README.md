@@ -1,19 +1,13 @@
-# Lean Formalization
+# CANT2025
 
-This directory contains the Lean 4 formalization of multiperiodic words.
+## GitHub configuration
 
-## Structure
+To set up your new GitHub repository, follow these steps:
 
-- `lakefile.lean` - Lake build configuration
-- `lean-toolchain` - Specifies the Lean version
-- Source files will be placed in the appropriate subdirectories
+* Under your repository name, click **Settings**.
+* In the **Actions** section of the sidebar, click "General".
+* Check the box **Allow GitHub Actions to create and approve pull requests**.
+* Click the **Pages** section of the settings sidebar.
+* In the **Source** dropdown menu, select "GitHub Actions".
 
-## Usage
-
-To build this project, you need to have Lean 4 installed. Use the following commands:
-
-```bash
-lake build
-```
-
-To open in VS Code with the Lean extension, simply open this directory.
+After following the steps above, you can remove this section from the README file.
