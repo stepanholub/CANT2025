@@ -16,9 +16,9 @@ lemma pos_min_zero_iff: "pos_min a b = 0 \<longleftrightarrow> a = 0 \<and> b = 
 lemma pos_min_or: "pos_min a b = a \<or> pos_min a b = b"
   by (cases b, simp, cases a, simp, simp, force)
 
-primrec pmin :: "nat list \<Rightarrow> nat" where
+fun pmin :: "nat list \<Rightarrow> nat" where
   "pmin [] = 0"
- |"pmin (h # t) = pos_min h (pmin t)"
+|"pmin (h # t) = pos_min h (pmin t)"
 
 lemma pmin_zero_iff: "pmin P = 0 \<longleftrightarrow> (\<forall> x \<in> set P. x = 0)"
   by (rule, induct P,simp_all add: pos_min_zero_iff) (induct P, auto)
@@ -118,7 +118,7 @@ qed
 
 lemma pos_mem_reduced:  assumes "x \<in> set P" "x \<noteq> 0" "x \<noteq> pmin P"
   shows "x - pmin P \<in> set (reduced P)" "x -pmin P \<noteq> 0"
-   unfolding reduced_def using ppos_min[OF \<open>x \<noteq> 0\<close> \<open>x \<in> set P\<close>] assms by fastforce+ 
+  unfolding reduced_def using ppos_min[OF \<open>x \<noteq> 0\<close> \<open>x \<in> set P\<close>] assms by fastforce+ 
 
 lemma Gcd_remove0: "Gcd M = Gcd (M - {0 :: 'a :: semiring_Gcd})" 
 proof-
@@ -323,7 +323,7 @@ lemma per_lemma_step:
   fixes u v w :: "'a list"
   defines "w' \<equiv> u \<cdot> w" and "v' \<equiv> u \<cdot> v"
   shows "w' \<le>p u \<cdot> w' \<and> w' \<le>p v' \<cdot> w' \<longleftrightarrow>  w \<le>p u \<cdot> w \<and> w \<le>p v \<cdot> w"
-        proof
+proof
   assume a1: "w \<le>p u \<cdot> w \<and> w \<le>p v \<cdot> w"
   show "w' \<le>p u \<cdot> w' \<and> w' \<le>p v' \<cdot> w'"
     unfolding w'_def v'_def
@@ -345,8 +345,8 @@ qed
 
 lemma periods_drop:
   assumes 
-  pers: "period (u \<cdot> w) \<^bold>|u\<^bold>|" "period (u \<cdot> w) (\<^bold>|u\<^bold>| + k)"
-shows "period w k"
+    pers: "period (u \<cdot> w) \<^bold>|u\<^bold>|" "period (u \<cdot> w) (\<^bold>|u\<^bold>| + k)"
+  shows "period w k"
   unfolding period_def
 proof (rule iffD1[OF per_lemma_step conjI, THEN conjunct2])
   show "u \<cdot> w \<le>p u \<cdot> u \<cdot> w"
@@ -456,9 +456,8 @@ function FWlength :: "nat list \<Rightarrow> nat" where
 termination
   by (relation "measure (\<lambda> P. sum_list P)") (simp_all add: reduced_decrease) 
 
-(*není potřeba*)
 lemma FWlength_pos: assumes  "pmin P \<noteq> 0" "Gcd (set P) \<noteq> 1" 
-   shows  "FWlength P \<noteq> 0"
+  shows  "FWlength P \<noteq> 0"
 proof (cases "pmin P = Gcd (set P)", use assms in force) 
   assume "pmin P \<noteq> Gcd (set P)"
   hence fw: "FWlength P = pmin P + max (pmin P - 1) (FWlength (reduced P))"
@@ -503,20 +502,95 @@ proof (induction k arbitrary: l n rule: less_induct)
     proof (cases "k \<le> pmin l", simp add: \<open>pmin l \<noteq> 0\<close>) 
       assume "\<not> k \<le> pmin l"
       hence gfw: "GFW l k =  prepend (pmin l) (GFW (reduced l) (k - pmin l))"
-         by (simp add: \<open>pmin l \<noteq> 0\<close>)
+        by (simp add: \<open>pmin l \<noteq> 0\<close>)
       show "n < k"
-        using \<open>n \<in> set (GFW l k)\<close>
-        unfolding gfw prepend_def set_append
-        apply (rule UnE)
-        unfolding takelen_def
-         apply (drule in_set_takeD)
-        unfolding set_append
-         apply (erule UnE)
-        using less.IH[of "k - pmin l" n "reduced l"] \<open>\<not> k \<le> pmin l\<close> \<open>pmin l \<noteq> 0\<close>  apply simp
-        unfolding set_upt  atLeastLessThan_iff 
-        using \<open>\<not> k \<le> pmin l\<close> apply simp
-        using less.IH[of "k - pmin l" n "reduced l"] \<open>\<not> k \<le> pmin l\<close> \<open>pmin l \<noteq> 0\<close>  by simp
+      proof (cases)
+        assume "n \<in> set (GFW (reduced l) (k - pmin l))"
+        then show "n < k"
+          using less.IH[of "k - pmin l" n "reduced l"] \<open>\<not> k \<le> pmin l\<close> \<open>pmin l \<noteq> 0\<close> by simp 
+      next
+        assume case2: "n \<notin> set (GFW (reduced l) (k - pmin l))"
+        hence "n \<in> set (takelen (pmin l) (GFW (reduced l) (k - pmin l)))"
+          using \<open>n \<in> set (GFW l k)\<close>  unfolding gfw prepend_def set_append by blast
+        from in_set_takeD[OF this[unfolded takelen_def]] 
+        have "n \<in> set [\<^bold>|GFW (reduced l) (k - pmin l)\<^bold>|..<pmin l]"
+          using case2 unfolding set_append by fast  
+        then show "n < k"
+          unfolding set_upt atLeastLessThan_iff  using \<open>\<not> k \<le> pmin l\<close> by simp
+      qed
     qed
+  qed
+qed
+
+
+(* using this: *)
+    (* \<^bold>|u\<^bold>| - pmin P \<le> i mod pmin P *)
+    (* i < \<^bold>|u\<^bold>| *)
+
+(* goal (1 subgoal): *)
+ (* 1. GFW P \<^bold>|u\<^bold>| ! i = i &&& i mod pmin P = i *)
+
+lemma GFW_gap: assumes "k - pmin P \<le> i mod pmin P" "i < k" "pmin P < k"
+  defines "w \<equiv> GFW (reduced P) (k - pmin P)"
+  shows  "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
+proof-  
+  have "0 < pmin P"
+    using assms(1,2) linorder_not_less by force
+  have "pmin (reduced P) \<noteq> 0"
+    using \<open>0 < pmin P\<close> reduced_triv_iff by auto
+  have "\<^bold>|w\<^bold>| \<le> pmin P"
+    unfolding w_def 
+    using assms(1) GFW_length[OF \<open>pmin (reduced P) \<noteq> 0\<close>, of  "k - pmin P"] mod_le_divisor[OF \<open>0 < pmin P\<close>, of i] by linarith 
+  have "GFW P k =  prepend (pmin P) (GFW (reduced P) (k - pmin P))"
+    using \<open>0 < pmin P\<close> assms(3) by simp
+  then show ?thesis
+    unfolding prepend_def w_def takelen_short[OF \<open>\<^bold>|w\<^bold>| \<le> pmin P\<close>, unfolded w_def] rassoc.
+qed
+
+lemma GFW_new_letters: assumes "k - pmin P \<le> i mod pmin P" "i < k" "pmin P < k"
+  defines "w \<equiv> GFW (reduced P) (k - pmin P)"
+  shows "(GFW P k)!i = i" and "i mod (pmin P) = i" and "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
+proof-
+  let   ?m = "pmin P"
+  have "0 < ?m"
+    using assms(1,2) linorder_not_less by force
+  have "pmin (reduced P) \<noteq> 0"
+    using \<open>0 < ?m\<close> reduced_triv_iff by auto
+
+  have "\<^bold>|w\<^bold>| \<le> ?m"
+    unfolding w_def
+    using assms(1) GFW_length[OF \<open>pmin (reduced P) \<noteq> 0\<close>, of  "k - ?m"] mod_le_divisor[OF \<open>0 < ?m\<close>, of i] by linarith 
+
+  have "GFW P k =  prepend (pmin P) (GFW (reduced P) (k - pmin P))"
+    using \<open>0 < pmin P\<close> assms(3) by simp
+  then show GFW_gap: "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
+    unfolding prepend_def w_def takelen_short[OF \<open>\<^bold>|w\<^bold>| \<le> pmin P\<close>, unfolded w_def] rassoc.
+
+  have "i < ?m"
+  proof-
+    have "i < i mod ?m + ?m"
+      using assms unfolding  le_diff_conv by force 
+    hence "i div ?m = 0"
+      unfolding add_less_cancel_left[of "i mod ?m" "i div ?m*?m" ?m, unfolded mod_div_mult_eq[of i ?m]]
+      using \<open>0 < ?m\<close> by simp 
+    then show "i < ?m"
+      using \<open>0 < ?m\<close> div_eq_0_iff by simp_all
+  qed
+  then show "i mod ?m = i"
+    by simp
+  show "(GFW P k)!i = i"
+  proof-
+    have "\<^bold>|w\<^bold>| \<le> i"
+      unfolding w_def using GFW_length \<open>i mod pmin P = i\<close> assms(1) by auto
+    have "i < \<^bold>|w \<cdot> [\<^bold>|w\<^bold>|..<pmin P]\<^bold>|"
+      by (simp add: \<open>\<^bold>|w\<^bold>| \<le> pmin P\<close> \<open>i < pmin P\<close>)
+    from nth_append_left[of _ "w \<cdot> [\<^bold>|w\<^bold>|..<?m]" w, unfolded rassoc, folded GFW_gap, OF this]
+    have "(GFW P k)!i = (w \<cdot> [\<^bold>|w\<^bold>|..<?m])!i".
+    hence upt: "(GFW P k)!i =  [\<^bold>|w\<^bold>|..<?m]!(i - \<^bold>|w\<^bold>|)"
+      using nth_append_right[OF \<open>\<^bold>|w\<^bold>| \<le> i\<close>] by presburger
+    thus ?thesis 
+      using \<open>i < ?m\<close>  nth_upt[of "\<^bold>|w\<^bold>|" "i - \<^bold>|w\<^bold>|" ?m, folded upt] 
+      unfolding add_diff_inverse[unfolded not_less, OF \<open>\<^bold>|w\<^bold>| \<le> i\<close>] by blast
   qed
 qed
 
@@ -561,8 +635,8 @@ proof-
   hence drop: "GFW (reduced P) (k - pmin P) = drop (pmin P) (GFW P k)"
     unfolding prepend_def using takelen_len drop_pref by metis
   have "GFW P k \<noteq> \<epsilon>"
-     using GFW_length[OF \<open>pmin P \<noteq> 0\<close>, of k] \<open>pmin P < k\<close> less_nat_zero_code nempI by metis 
-   hence neq: "drop (pmin P) (GFW P k) \<noteq> GFW P k"
+    using GFW_length[OF \<open>pmin P \<noteq> 0\<close>, of k] \<open>pmin P < k\<close> less_nat_zero_code nempI by metis 
+  hence neq: "drop (pmin P) (GFW P k) \<noteq> GFW P k"
     using \<open>pmin P \<noteq> 0\<close> drop_neq by blast  
   have "period (GFW P k) (pmin P)"
     using GFW_all_periods[OF pmin_mem[OF \<open>pmin P \<noteq> 0\<close>], of k]. 
@@ -587,8 +661,8 @@ proof (cases "Gcd (set P) \<in> set P", use pers not_triv in metis)
     then show ?case 
     proof-
       let ?Q = "reduced P" and
-          ?m = "pmin P" and
-          ?d = "Gcd (set P)"
+        ?m = "pmin P" and
+        ?d = "Gcd (set P)"
       let ?w = "drop ?m w"
 
       have "Gcd (set P) \<noteq> 0"
@@ -640,15 +714,21 @@ proof (cases "Gcd (set P) \<in> set P", use pers not_triv in metis)
           \<open>?m \<in> set P\<close> \<open>?m \<noteq> 0\<close> by blast
       hence "take ?m (drop ?m w) \<cdot> drop ?m w = w"
         using \<open>period w ?m\<close>[unfolded period_def] 
-      using \<open>?m + ?m \<le> \<^bold>|w\<^bold>|\<close> append_take_drop_id[of "?m" w] take_len[of "?m" w]
+        using \<open>?m + ?m \<le> \<^bold>|w\<^bold>|\<close> append_take_drop_id[of "?m" w] take_len[of "?m" w]
           add_leD2[of "?m" "?m" "\<^bold>|w\<^bold>|"] take_after_drop[of "take (?m) w" "?m" w] 
-      by presburger
+        by presburger
       then show "period w (Gcd (set P))"
         using prepend_periods[OF  \<open>?d dvd ?m\<close> \<open>?m \<le> \<^bold>|drop ?m w\<^bold>|\<close> \<open>period (drop ?m w) ?d\<close>]
         by force 
     qed
   qed
 qed       
+
+value "FWlength [5,7,8]"  \<comment> \<open> 9 \<close>
+value "GFW [5,7,8] 9"     \<comment> \<open> [0,0,0,0,4,0,0,0,0] \<close> 
+value "reduced [5,7,8]"   \<comment> \<open> [5,2,3] \<close>
+value "FWlength [2,3,5]"  \<comment> \<open> 3 \<close>
+value "GFW [2,3,5] 3"     \<comment> \<open> [0,1,0]\<close>
 
 theorem FW_length_correct: 
   assumes "pmin P \<noteq> Gcd (set P)"
@@ -726,7 +806,7 @@ proof (induction "FWlength P" arbitrary: P rule: less_induct)
       have fw: "?w = (GFW ?Q (?m - 1)) \<cdot> [?m-1] \<cdot> (GFW ?Q (?m - 1))" 
         using fw_step[unfolded \<open>FWlength P - ?m = ?m - 1\<close>] 
         unfolding prepend_def takelen_short[of "GFW ?Q (?m-1)" ?m, unfolded len, OF diff_le_self]
-        interval_sing[OF \<open>?m \<noteq> 0\<close>] rassoc.
+          interval_sing[OF \<open>?m \<noteq> 0\<close>] rassoc.
       show "\<not> period ?w ?d"
       proof-
         have pos1: "?w!(?m-1) = ?m-1" 
@@ -794,7 +874,7 @@ proof(induction "\<^bold>|u\<^bold>|" arbitrary: u P i j rule: less_induct)
       using GFW_length \<open>pmin ?Q \<noteq> 0\<close> lenu by presburger
     have "?m \<in> set ?Q"
       using \<open>?m \<noteq> 0\<close> pos_min_reduced_mem by blast
-  
+
     have all_pers: "\<forall> p \<in> set P. period u p"
       using less.prems(1).
     have all_pers': "\<forall> q \<in> set ?Q. period ?u q"
@@ -836,64 +916,26 @@ proof(induction "\<^bold>|u\<^bold>|" arbitrary: u P i j rule: less_induct)
       qed
       have cross_u: "?u!(n mod ?m) = u!(n mod ?m)" if "n < \<^bold>|?u\<^bold>|" for n
         using mod_u mod_u' that \<open>\<^bold>|drop (pmin P) u\<^bold>| < \<^bold>|u\<^bold>|\<close> \<open>\<^bold>|u\<^bold>| \<noteq> 0\<close>  order_less_trans 
-           pref_index[OF per_drop[OF \<open>period u (pmin P)\<close>]]  by metis 
+          pref_index[OF per_drop[OF \<open>period u (pmin P)\<close>]]  by metis 
 
-      (*lemma GFW_new_letters:*)
-      have GFW_new_letters:  "?w!i = i"  "i mod ?m = i" if "\<^bold>|?u\<^bold>| \<le> i mod ?m" "i < \<^bold>|u\<^bold>|" for i
-      proof-
-        have "\<^bold>|?w'\<^bold>| \<le> ?m"
-          using that(1)[unfolded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close>] mod_le_divisor[OF \<open>0 < ?m\<close>, of i] by linarith 
+      have new_letters:  "?w!i = i"  "i mod ?m = i" if "\<^bold>|?u\<^bold>| \<le> i mod ?m" "i < \<^bold>|u\<^bold>|" for i
+        using that GFW_new_letters \<open>pmin P < \<^bold>|u\<^bold>|\<close>  lenu that(1,2) unfolding length_drop by blast+ 
 
-      (*lemma GFW_gaps:*)
-        have GFW_gap: "?w = ?w' \<cdot> [\<^bold>|?w'\<^bold>|..<?m] \<cdot> ?w'"
-        proof-  
-          have "?w =  prepend ?m (GFW ?Q (\<^bold>|u\<^bold>| - ?m))"
-            using \<open>?m \<noteq> 0\<close> \<open>?m < \<^bold>|u\<^bold>|\<close> by simp
-          then show ?thesis
-            unfolding prepend_def takelen_short[OF \<open>\<^bold>|?w'\<^bold>| \<le> ?m\<close>] rassoc.
-        qed
-        have "i < ?m"
-        proof-
-          have "i < i mod ?m + ?m"
-            using that[folded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close>, unfolded lenu] \<open>i < \<^bold>|u\<^bold>|\<close>  by linarith
-          hence "i div ?m = 0"
-            unfolding add_less_cancel_left[of "i mod ?m" "i div ?m*?m" ?m, unfolded mod_div_mult_eq[of i ?m]]
-            using  \<open>?m \<noteq> 0\<close> by simp 
-          then show "i < ?m"
-            using \<open>?m \<noteq> 0\<close> div_eq_0_iff by simp_all
-        qed
-        then show "i mod ?m = i"
-          by simp
-        show "?w!i = i"
-        proof-
-          have "\<^bold>|?w'\<^bold>| \<le> i"
-            using that(1)[unfolded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close> mod_less[OF \<open>i < ?m\<close>]].
-          have "?w!i = (?w' \<cdot> [\<^bold>|?w'\<^bold>|..<?m])!i"
-            using nth_append_left[of i "?w' \<cdot> [\<^bold>|?w'\<^bold>|..<?m]" ?w', unfolded rassoc, folded GFW_gap] \<open>i < ?m\<close>
-            unfolding  takelen_len[of ?m ?w',unfolded takelen_short[OF \<open>\<^bold>|?w'\<^bold>| \<le> ?m\<close>]].  
-          hence upt: "?w!i =  [\<^bold>|?w'\<^bold>|..<?m]!(i - \<^bold>|?w'\<^bold>|)"
-            using nth_append_right[OF \<open>\<^bold>|?w'\<^bold>| \<le> i\<close>] by presburger
-          thus ?thesis 
-            using \<open>i < ?m\<close>  nth_upt[of "\<^bold>|?w'\<^bold>|" "i - \<^bold>|?w'\<^bold>|" ?m, folded upt] 
-            unfolding add_diff_inverse[unfolded not_less, OF \<open>\<^bold>|?w'\<^bold>| \<le> i\<close>] by blast
-        qed
-      qed
-
-      have GFW_old_letters:  "?w!i < \<^bold>|?u\<^bold>|" if "i mod ?m < \<^bold>|?u\<^bold>|" "i < \<^bold>|u\<^bold>|" for i
+      have old_letters:  "?w!i < \<^bold>|?u\<^bold>|" if "i mod ?m < \<^bold>|?u\<^bold>|" "i < \<^bold>|u\<^bold>|" for i
         unfolding mod_w[OF that(2)] cross_w[OF that(1), unfolded mod_mod_trivial, symmetric] length_drop 
-         using  GFW_alphabet[OF nth_mem[OF that(1)[unfolded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close>]]].
-      
-      \<comment> \<open>The main proof\<close>
+        using  GFW_alphabet[OF nth_mem[OF that(1)[unfolded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close>]]].
+
+\<comment> \<open>The main proof\<close>
       show  "u ! i = u ! j"
       proof (rule disjE[OF le_less_linear])
         assume "\<^bold>|?u\<^bold>| \<le> i mod ?m"
         hence "?w!i = i" "i mod ?m = i"
-          using GFW_new_letters[OF _ \<open>i < \<^bold>|u\<^bold>|\<close>]  by blast+
+          using new_letters[OF _ \<open>i < \<^bold>|u\<^bold>|\<close>]  by blast+
         have "\<^bold>|?u\<^bold>| \<le> j mod ?m"
-          using  \<open>?w!i = i\<close> \<open>?w!i = ?w!j\<close> GFW_old_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] \<open>\<^bold>|?u\<^bold>| \<le> i mod ?m\<close>[unfolded \<open>i mod ?m = i\<close>] 
-            by linarith
+          using  \<open>?w!i = i\<close> \<open>?w!i = ?w!j\<close> old_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] \<open>\<^bold>|?u\<^bold>| \<le> i mod ?m\<close>[unfolded \<open>i mod ?m = i\<close>] 
+          by linarith
         hence "?w!j = j" 
-          using GFW_new_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] by blast
+          using new_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] by blast
         hence "i = j"
           using \<open>?w!i = ?w!j\<close> \<open>?w!i = i\<close> by argo 
         thus "u ! i = u ! j"
@@ -901,10 +943,10 @@ proof(induction "\<^bold>|u\<^bold>|" arbitrary: u P i j rule: less_induct)
       next
         assume i_less: "i mod ?m < \<^bold>|?u\<^bold>|"
         hence "?w!i < \<^bold>|?u\<^bold>|" 
-          using GFW_old_letters[OF _ \<open>i < \<^bold>|u\<^bold>|\<close>] by blast
+          using old_letters[OF _ \<open>i < \<^bold>|u\<^bold>|\<close>] by blast
         have j_less: "j mod ?m < \<^bold>|?u\<^bold>|"
-          using  \<open>?w!i = ?w!j\<close> GFW_new_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] \<open>?w!i < \<^bold>|?u\<^bold>|\<close>
-            by linarith
+          using  \<open>?w!i = ?w!j\<close> new_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] \<open>?w!i < \<^bold>|?u\<^bold>|\<close>
+          by linarith
         have "?w!(i mod ?m) = ?w!(j mod ?m)"
           using \<open>?w!i = ?w!j\<close> mod_w \<open>i < \<^bold>|u\<^bold>|\<close> \<open>j < \<^bold>|u\<^bold>|\<close> by metis
         hence "?w'!(i mod ?m) = ?w'!(j mod ?m)"
