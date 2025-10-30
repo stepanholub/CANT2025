@@ -84,9 +84,6 @@ qed
 lemma pmin_mem_emp:  "P \<noteq> [] \<Longrightarrow> pmin P \<in> set  P"
   using pmin_mem pmin_zero_iff hd_in_set by metis 
 
-lemma pmin_zero_iff': "pmin P = 0 \<longleftrightarrow> set P - {0} = {}"
-  using pmin_zero_iff by auto
-
 lemma gcd_zero_iff: "Gcd (set P) = 0 \<longleftrightarrow> pmin P = 0"
   unfolding pmin_zero_iff Gcd_0_iff by blast
 
@@ -522,14 +519,6 @@ proof (induction k arbitrary: l n rule: less_induct)
   qed
 qed
 
-
-(* using this: *)
-    (* \<^bold>|u\<^bold>| - pmin P \<le> i mod pmin P *)
-    (* i < \<^bold>|u\<^bold>| *)
-
-(* goal (1 subgoal): *)
- (* 1. GFW P \<^bold>|u\<^bold>| ! i = i &&& i mod pmin P = i *)
-
 lemma GFW_gap: assumes "k - pmin P \<le> i mod pmin P" "i < k" "pmin P < k"
   defines "w \<equiv> GFW (reduced P) (k - pmin P)"
   shows  "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
@@ -645,12 +634,12 @@ proof-
 qed  
 
 section \<open>Main results\<close>
-
+declare [[show_types]]
 theorem multiperiodicity_lemma: 
   fixes w :: "nat list"
   assumes len: "FWlength P < \<^bold>|w\<^bold>|" and
     pers: "\<forall> p \<in> (set P). period w p" and 
-    not_triv: "pmin P \<noteq> 0"
+    not_triv: "pmin P \<noteq> 0" 
   shows "period w (Gcd (set P))"
 proof (cases "Gcd (set P) \<in> set P", use pers not_triv in metis) 
   assume "Gcd (set P) \<notin> set P"
@@ -743,7 +732,7 @@ proof (induction "FWlength P" arbitrary: P rule: less_induct)
       ?Q = "reduced P" and
       ?m = "pmin P" 
     have "?m \<noteq> 0"
-      using Gcd_remove0[of "set P"] less.prems pmin_zero_iff'[of P] by fastforce 
+      using Gcd_remove0[of "set P"] less.prems pmin_zero_iff[of P] by fastforce 
     hence "?m \<in> set P"
       using pmin.simps(1) pmin_mem[of P] by fastforce
     hence "?m \<noteq> 1"
