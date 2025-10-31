@@ -394,6 +394,11 @@ termination_by P.sum id
 decreasing_by
   exact reduce_decrease_sum m_ne_d
 
+lemma allProofsAreTheSame (P : Finset ℕ) (w : List ℕ) (p1 : HasPeriod w (P.gcd id))
+ (p2 : HasPeriod w (P.gcd id)) : p1 = p2 := rfl
+
+#check fun a b => a = b
+
 /-- The length for two periods is the one appearing in the Periodicity Lemma `HasPeriod.gcd`. -/
 lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣ p) :
     FWlength {p, q} = p + q - p.gcd q - 1 := by

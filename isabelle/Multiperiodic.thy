@@ -103,6 +103,7 @@ proof-
     by simp
 qed
 
+
 lemma reduced_memE: assumes "P \<noteq> []" "k \<in> set(reduced P)"
   obtains "k = pmin P" | "k + pmin P \<in> set P"
 proof (cases "k = pmin P \<or> k  = 0", use pmin_mem_emp[OF \<open>P \<noteq> []\<close>] in  force)
@@ -112,6 +113,17 @@ proof (cases "k = pmin P \<or> k  = 0", use pmin_mem_emp[OF \<open>P \<noteq> []
   then show thesis
     using a that unfolding \<open>k = n - pmin P\<close> by simp
 qed     
+
+lemma assumes "\<exists> x. P x"
+  shows Q
+  using assms
+proof (rule exE)
+  fix x
+  assume "P x"
+  show Q
+    sorry
+qed
+  
 
 lemma pos_mem_reduced:  assumes "x \<in> set P" "x \<noteq> 0" "x \<noteq> pmin P"
   shows "x - pmin P \<in> set (reduced P)" "x -pmin P \<noteq> 0"
@@ -124,6 +136,27 @@ proof-
   thus ?thesis
     unfolding Gcd_Lcm by presburger
 qed   
+
+lemma assumes P and "P \<longrightarrow> Q"
+  shows "R"
+proof-
+  have Q
+    using \<open>P \<longrightarrow> Q\<close> \<open>P\<close> by (rule mp)
+  show R 
+    sorry
+qed
+
+
+lemma assumes "P \<longrightarrow> Q" and P
+  shows "R"
+  using assms
+proof (rule impE)
+  assume Q
+  show R
+    sorry
+qed
+
+thm exE
 
 theorem pos_monotone_list: assumes all: "\<forall> x \<in> set P. x = 0 \<or> x = n"
   shows "pmin P = Gcd (set P) \<and> (Gcd (set P) = 0 \<or> Gcd (set P) = n)" 
