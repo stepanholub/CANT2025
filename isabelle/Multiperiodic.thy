@@ -114,17 +114,6 @@ proof (cases "k = pmin P \<or> k  = 0", use pmin_mem_emp[OF \<open>P \<noteq> []
     using a that unfolding \<open>k = n - pmin P\<close> by simp
 qed     
 
-lemma assumes "\<exists> x. P x"
-  shows Q
-  using assms
-proof (rule exE)
-  fix x
-  assume "P x"
-  show Q
-    sorry
-qed
-  
-
 lemma pos_mem_reduced:  assumes "x \<in> set P" "x \<noteq> 0" "x \<noteq> pmin P"
   shows "x - pmin P \<in> set (reduced P)" "x -pmin P \<noteq> 0"
   unfolding reduced_def using ppos_min[OF \<open>x \<noteq> 0\<close> \<open>x \<in> set P\<close>] assms by fastforce+ 
@@ -132,31 +121,10 @@ lemma pos_mem_reduced:  assumes "x \<in> set P" "x \<noteq> 0" "x \<noteq> pmin 
 lemma Gcd_remove0: "Gcd M = Gcd (M - {0 :: 'a :: semiring_Gcd})" 
 proof-
   have "(\<forall> m \<in> M. b dvd m) \<longleftrightarrow> (\<forall> m \<in> (M - {0}). b dvd m)" for b
-    by blast+
+    by blast
   thus ?thesis
-    unfolding Gcd_Lcm by presburger
+    unfolding Gcd_Lcm by force
 qed   
-
-lemma assumes P and "P \<longrightarrow> Q"
-  shows "R"
-proof-
-  have Q
-    using \<open>P \<longrightarrow> Q\<close> \<open>P\<close> by (rule mp)
-  show R 
-    sorry
-qed
-
-
-lemma assumes "P \<longrightarrow> Q" and P
-  shows "R"
-  using assms
-proof (rule impE)
-  assume Q
-  show R
-    sorry
-qed
-
-thm exE
 
 theorem pos_monotone_list: assumes all: "\<forall> x \<in> set P. x = 0 \<or> x = n"
   shows "pmin P = Gcd (set P) \<and> (Gcd (set P) = 0 \<or> Gcd (set P) = n)" 
@@ -361,7 +329,8 @@ proof
     show "u \<cdot> w \<le>p u \<cdot> u \<cdot> w"
       unfolding pref_cancel_conv using a1 by blast
     show "u \<cdot> w \<le>p (u \<cdot> v) \<cdot> u \<cdot> w"
-      unfolding pref_cancel_conv rassoc using a1 pref_prolong[of w v w "u \<cdot> w"] by blast 
+      unfolding pref_cancel_conv 
+      using a1 pref_prolong[of w v w "u \<cdot> w"] by force 
   qed 
 next
   assume a2: "w' \<le>p u \<cdot> w' \<and> w' \<le>p v' \<cdot> w'"

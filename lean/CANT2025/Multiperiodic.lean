@@ -1,461 +1,1011 @@
+-- Clean version
+import CANT2025.PeriodicityLemma
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Star.Basic
-import Mathlib.Data.Nat.Lattice
-import Mathlib.Data.Nat.Upto
-import CANT2025.PeriodicityLemma
+import Mathlib.Algebra.Order.Sub.Basic
 
 open List Finset
 
 variable {P : Finset ℕ}
-variable {α : Type*}
-
-open Nat
-
-namespace List
-
-variable {p q r : Prop}
-
-#check 0 = 1
-#check fun (h : (p → q)) r => h r
-#check fun p q => p ∨ q
-#check fun (p : Prop) (q : Prop) => p → q
-#check Or
-
-example (p q : Prop) (H : p) (h : p → q) : q := by exact h H
-
-/- axiom contr : (0 : ℕ) = 1
-#check contr
-example (r : Prop)  : r := by
-  have : (0 : ℕ) ≠ 1 := by omega
-  exact False.elim (this contr)
--/
-
-#check true
-
-example (b : Bool) : Prop := by exact b = true
-example (b : Bool) : Prop := b = false
-example (b : Bool) : Prop := by exact b = false
-example (n : ℕ) : Prop := n = 0
-example (b : Bool) (hb : b = true) (h : 1 + 1 = 2) : b ↔ (1 + 1 = 2) := by
-  exact (iff_true_right h).mpr hb
--- example (b : Bool) (hb : b = true)  (h : 1 + 1 = 2) : b ↔ h :=
--- type mismatch
-
-example (p : Prop) (h1 : p) (h2 : p) : h1 = h2 := by exact rfl -- proof irrelevance
-example (p q : Prop) (iff : p ↔ q) : p = q := by exact propext iff
-
 
 --###############################
 -- # Data structure
 
-/--
-Minimal positive number in a Finset of natural numbers.
-Returns zero if there is no positive element.
+/- We have two conflicting desires. First, we want a structure for which
+positive minimum, and gcd are easy to define, and for which basic properties
+are already implemented. From this point of view, Finset is a good choice.
+
+Second, we want to be easily able to evaluate simple examples. For this purpose, a list would
+be better.
 -/
-def Finset.pmin (P : Finset ℕ) := (P \ {0}).min.getD 0
 
-/-- The positive minimum of a finite set is zero
-if either the set is empty, or it is `{0}`. -/
-lemma pmin_zero_iff : P.pmin = 0 ↔ ∀ x ∈ P, x = 0 := by
-  cases eq_or_ne (P \ {0}).min ⊤ with
-  | inl top =>
-     rw[Finset.pmin, top, WithTop.top]; simp; aesop
-  | inr some_m =>
-     have : P.pmin = (P \ {0}).min := Option.getD_of_ne_none some_m 0
-     constructor
-     · intro zero
-       have : 0 ∈ (P \ {0}) := Finset.mem_of_min (by aesop)
-       simp_all
-     · intro all
-       have emp : (P \ {0}) = ∅ := by
-         rwa [sdiff_eq_empty_iff_subset, subset_singleton_iff']
-       aesop
+def pmin (P : Finset ℕ) := (P \ {0}).min.getD 0
 
-@[simp]
-lemma pmin_singleton (p : ℕ) : ({p} : Finset ℕ).pmin = p := by
-  by_cases p_pos : p = 0
-  · have : ∀ x ∈ ({p} : Finset ℕ), x = 0 := by aesop
-    rw [p_pos]; rw [p_pos] at this; exact (pmin_zero_iff.mpr this)
-  · have : ({p} : Finset ℕ) \ {0} = {p} := by aesop
-    rw [Finset.pmin, this]; aesop
+lemma pmin_pos : pmin P ≠ 0 ↔ (P \ {0}).Nonempty := by
+  apply Iff.intro
+  · intro pos
+    by_contra not
+    simp_all [pmin, Option.getD, not_nonempty_iff_eq_empty.mp not]
+  · intro nontriv
+    have min_ex : ∃ m, (P \ {0}).min = some m := min_of_nonempty nontriv
+    let ⟨m,some_m⟩ := min_ex
+    have mem: pmin P ∈ P \ {0} := by
+     rw[pmin,some_m]
+     simp only [Option.getD_some]
+     exact mem_of_min some_m
+    simp_all
 
-lemma pmin_min (p : ℕ) (mem : p ∈ P) (p_pos : p ≠ 0) : P.pmin ≤ p := by
-   have mem': p ∈ P \ {0} := by
-     simp_all
+lemma pmin_zero : pmin P = 0 ↔ ¬ (P \ {0}).Nonempty := (not_iff_comm.mp pmin_pos).symm
+
+lemma mem_singdiff : k ∈ P \ {a} ↔ k ∈ P ∧ k ≠ a := by simp_all
+
+lemma pmin_mem : pmin P ∈ P \ {0} ↔ (P \ {0}).Nonempty := by
+ apply Iff.intro
+ · intro mem; by_contra emp
+   exact (mem_singdiff.mp mem).2 (pmin_zero.mpr emp)
+   -- pěkná netriviální kombinace
+ · intro nonemp
+   have pos : pmin P ≠ 0 := pmin_pos.mpr nonemp
+   have g: pmin P ∈ P \{0} := by
+    have min_ex : ∃ m, (P \ {0}).min = some m := min_of_nonempty nonemp
+    let ⟨m, some_m⟩ := min_ex
+    rw [pmin,some_m]
+    simp only [Option.getD_some]
+    exact Finset.mem_of_min some_m
+   simp_all
+-- pomocné: jinam
+
+lemma mem_pmin_pos (mem : k ∈ P \ {0}) : pmin P ≠ 0 := by
+  intro zero
+  have not_nemp := pmin_zero.mp zero
+  have emp : P \ {0} = ∅ := by exact not_nonempty_iff_eq_empty.mp not_nemp
+  simp_all
+
+lemma empty_minus_iff : ¬ (P \ {a}).Nonempty ↔ ∀ x ∈ P, x = a := by
+   rw[Finset.Nonempty]; simp
+
+lemma nonempty_minus_iff : (P\{a}).Nonempty ↔ ∃ x ∈ P, x ≠ a := by
+  rw[Finset.Nonempty]; simp only [mem_sdiff, Finset.mem_singleton]
+
+lemma pmin_min (mem : p ∈ (P \ {0})) : pmin P ≤ p := by
    have nonemp : (P \ {0}).Nonempty := by
-    rw[Finset.Nonempty]; use p
+     rw[Finset.Nonempty]; use p
+   -- exact nonempty_iff_ne_empty.mpr (ne_empty_of_mem mem)
    have min_ex : ∃ m, (P \ {0}).min = some m := min_of_nonempty nonemp
    let ⟨m, some_m⟩ := min_ex
-   rw [Finset.pmin,some_m]
+   rw [pmin,some_m]
    simp only [Option.getD_some]
-   have le: (P \ {0}).min ≤ p := min_le mem'
+   have le: (P \ {0}).min ≤ p := min_le mem
    exact (WithTop.le_coe some_m).mp le
+
+--###############################
+-- # Gcd
 
 lemma gcd_pos_gcd : P.gcd id = (P \ {0}).gcd id := by
   rw[Finset.gcd_eq_gcd_filter_ne_zero];
   have eq: {x ∈ P | x ≠ 0} = P \ {0} :=  by
+  -- nutno připomenout extenzionalitu
     simp[Finset.ext_iff]
   simp_all
 
-lemma pos_gcd_pos : P.gcd id = 0 ↔ P.pmin = 0 := by
-  rw [Finset.gcd_eq_zero_iff, pmin_zero_iff]; exact Lex.forall
+lemma pos_gcd_pos : P.gcd id ≠ 0 ↔ (P \ {0}).Nonempty := by
+     apply Iff.intro
+     · intro neg
+       simp [Iff.not Finset.gcd_eq_zero_iff] at neg
+       exact nonempty_minus_iff.mpr neg
+     · intro nemp zero; rcases nemp with ⟨x,x_mem⟩; simp at x_mem
+       exact x_mem.2 ((gcd_eq_zero_iff.mp zero) x x_mem.1)
+
+--###############################
+-- # Period
+
+instance {α : Type u} [DecidableEq α] (w : List α) (p : ℕ) : Decidable (w.HasPeriod p) := by
+   rewrite[HasPeriod]
+   exact inferInstance
+
+lemma prefix_iff_indeces (v w : List α) : (v <+: w) ↔ (∀ i < v.length, v[i]? = w[i]?) := by
+   apply Iff.intro;
+   · intro pref j len
+     simp_all[IsPrefix.getElem pref]
+   · intro all
+     match v with
+     | []  => simp
+     | h :: t =>
+        have wnemp : w ≠ [] := by
+           intro emp; have contr := emp ▸ all 0; simp at contr
+        let (hw :: tw) := w
+        have hs0 : (h :: t)[0]? = (hw :: tw)[0]? := by
+         have all0 := all 0 (Nat.zero_lt_succ t.length)
+         simp_all
+        have hs : h = hw := by simp at hs0; exact hs0
+        have allt: ∀ i < t.length, t[i]? = tw[i]? := by
+           intro j j_less
+           have all1 := all (j+1)
+           simp_all [getElem?_cons_succ]
+        have IH := (prefix_iff_indeces t tw).mpr allt
+        simp_all
+
+lemma period_pref_drop (per : w.HasPeriod p) : drop p w <+: w := by
+  rw [HasPeriod] at per
+  have : take p w ++ drop p w <+: take p w ++ w := by
+     rw[take_append_drop]; exact per
+  exact (prefix_append_right_inj (take p w)).mp this
+
+lemma HasPeriod_mod {α : Type u} [DecidableEq α] (p i : ℕ) (w : List α)
+  (per : w.HasPeriod p) (less : i < w.length) : w[i]? = w[i%p]? := by
+  by_cases p_zero: p = 0
+  · rw [p_zero, Nat.mod_zero]
+  · cases lt_or_ge i p with
+    | inl small =>
+      have eq : i%p = i := by exact Nat.mod_eq_of_lt small
+      rw[eq]
+    | inr large =>
+      have len' : i - p < w.length := by omega
+      have IH: w[i-p]? = w[(i-p) % p]? := HasPeriod_mod p (i-p) w per len'
+      rw[hasPeriod_iff_getElem?] at per
+      have minus: i - p < w.length - p := by omega
+      have per' := per (i-p) minus
+      simp [large, IH] at per'
+      have mod : i % p = (i - p)%p := by exact Nat.mod_eq_sub_mod large
+      simpa [mod] using per'.symm
+
+lemma HasPeriod_iff_mod {α : Type u} [DecidableEq α] (p : ℕ) (w : List α) : (w.HasPeriod p) ↔
+    (∀ i < w.length, w[i]? = w[i%p]?) := by
+   apply Iff.intro
+   · intro per
+     · intro i less; exact HasPeriod_mod p i w per less
+   · intro mod
+     rw[hasPeriod_iff_getElem?]; intro i less
+     have less1 : i + p < w.length := by omega
+     have less2 : i < w.length := by omega
+     have mod1 : w[i+p]? = w[(i+p) % p]? := mod (i+p) less1
+     have mod2 : w[i]? = w[i % p]? := mod i less2
+     have eq: (i+p) % p = i % p := by exact Nat.add_mod_right i p
+     rw[mod1,eq, mod2]
 
 -- ##################################
 -- # Reduced
 
-def Finset.redper (P : Finset ℕ) := (fun x ↦ if x = P.pmin then P.pmin else x - P.pmin)
+def redper (P : Finset ℕ) := (fun x ↦ if x = pmin P then pmin P else x - pmin P)
 
-def Finset.reduced (P : Finset ℕ) := P.image P.redper
+def reduced (P : Finset ℕ) := Finset.image (redper P) P
 
-lemma reduced_empty_iff : P.reduced = ∅ ↔ P = ∅ := by
-   rw[Finset.reduced]; exact image_eq_empty
+example (a b : Prop) : (a ↔ b) ↔ (¬ a ↔ ¬ b) := by exact Iff.symm not_iff_not
 
-lemma reduced_ne_empty_iff : P.reduced ≠ ∅ ↔ P ≠ ∅ := by
-   rw[Finset.reduced, ne_eq, image_eq_empty]
+lemma redper_id (i : ℕ) (mem : i ∈ P) : (redper P) i = i ↔ i = 0 ∨ i = pmin P := by
+   by_cases i = (pmin P)
+   · simp_all[redper]
+   · by_cases zero : (pmin P) = 0
+     · have emp: ¬(P \ {0}).Nonempty := pmin_zero.mp zero
+       have i_zero : i = 0 := by
+            simp_all; cases emp with all_goals simp_all
+       simp[i_zero, redper, zero]
+     · rw[redper]; simp_all; omega
 
-lemma redper_id (i : ℕ) (mem : i ∈ P) : P.redper i = i ↔ i = 0 ∨ i = P.pmin := by
-   cases eq_or_ne i (P.pmin) with
-   | inl min => simp_all[Finset.redper]
-   | inr not_min =>
-       cases eq_or_ne (P.pmin) 0 with
-       | inl zero => simp_all [(pmin_zero_iff.mp zero) i mem]
-       | inr pos => rw[Finset.redper]; simp_all; omega
+lemma per_reduced_mem (per : p ∈ P) (large : pmin P < p) : p - pmin P ∈ (reduced P)\{0} := by
+ simp [reduced, redper]
+ apply And.intro
+ · apply Exists.intro p;
+   simp_all; intro contr; simp_all;
+ · omega
 
-theorem redper_sum_less (non_triv : ∃ p ∈ P, p ≠ 0 ∧ p ≠ P.pmin) : P.sum P.redper < P.sum id := by
+theorem redper_sum_less (non_triv : ∃ p ∈ P \ {0}, p ≠ pmin P) : P.sum (redper P) < P.sum id := by
  -- by definition, reduced periods decrease
-  have le: ∀ i ∈ P, P.redper i ≤ id i := by
-    intro i mem; rw[Finset.redper]; cases eq_or_ne i (P.pmin); all_goals simp_all
-  let ⟨p, p_mem', p_not_m⟩ := non_triv
-  have p_mem : p ∈ P := by
-      simp_all
-    -- it remains to show that at least one decreases strictly, thanks to a ready made lemma
-  apply Finset.sum_lt_sum le
-  · by_contra not_ex; simp at not_ex
-    -- assume there is no grater, then all are equal
-    have p_id : P.redper p = p := Nat.le_antisymm (le p p_mem) (not_ex p p_mem); clear le not_ex
-    -- but that means that they are either m or zero
-    have but := (redper_id p p_mem).mp p_id;
-    -- contradicting the assumption
-    simp_all
+ have le: ∀ i ∈ P, (redper P) i ≤ id i := by
+   intro i mem; rw[redper]; cases eq_or_ne i (pmin P); all_goals simp_all
+ let ⟨p, p_mem', p_not_m⟩ := non_triv
+ have p_mem : p ∈ P := by
+     simp_all
+  -- it remains to show that at least one decreases strictly, thanks to a ready made lemma
+ apply Finset.sum_lt_sum le
+ · by_contra not_ex; simp at not_ex
+   -- assume there is no grater, then all are equal
+   have p_id : (redper P) p = p := Nat.le_antisymm (le p p_mem) (not_ex p p_mem); clear le not_ex
+   -- but that means that they are either m or zero
+   have but := (redper_id p p_mem).mp p_id;
+   -- contradicting the assumption
+   simp_all
 
-lemma pmin_mem : P.pmin ∈ P ↔ P ≠ ∅ := by
-  constructor
-  · exact (ne_empty_of_mem ·)
-  · intro nonemp; rw[Finset.pmin];
-    by_cases emp: (P \ {0}).Nonempty
-    · let ⟨p, p_some⟩ := min_of_nonempty emp
-      have p_mem : p ∈ P \ {0} := mem_of_min p_some
-      aesop
-    · aesop
-
-lemma pos_pmin_mem (pmin_pos : P.pmin ≠ 0) : P.pmin ∈ P := by
-    rw[pmin_mem]; intro emp; exact pmin_pos (emp ▸ rfl)
-
-lemma reduced_triv_iff : P.pmin = 0 ↔ P.reduced.pmin = 0 := by
-  simp only [pmin_zero_iff]
-  constructor
+lemma reduced_triv_iff : pmin P = 0 ↔ pmin (reduced P) = 0 := by
+  simp only [pmin_zero, empty_minus_iff]
+  apply Iff.intro
   · intro all x mem
-    simp only [Finset.reduced, mem_image, Finset.redper] at mem
+    simp[reduced, redper] at mem
     let ⟨a,⟨mem_a,eq_a⟩⟩ := mem
-    simp only [all a mem_a] at eq_a; aesop
+    simp[all a mem_a] at eq_a
+    simp[eq_a.symm];
+    -- zajímavá komplikace; to be se v Isabelle nestalo
+    intro; simp_all
   · intro all x mem
-    simp only [Finset.reduced, mem_image, Finset.redper] at all
-    have pmin_mem: P.pmin ∈ P := pmin_mem.mpr (ne_empty_of_mem mem)
-    have : ∀ a ∈ P, (if a = P.pmin then P.pmin else a - P.pmin) = 0 := by
-      simpa [Finset.reduced, Finset.redper] using all
-    simp_all[(if_pos rfl) ▸ (this (P.pmin) pmin_mem)]
+    simp[reduced, redper] at all
+    by_cases triv : (pmin P ∈ P)
+     --simp_all potrebuje if_pos rfl
+    · simp_all[(if_pos rfl) ▸ (all (pmin P) triv)]
+    · have emp: ¬ (P \ {0}).Nonempty := by
+       intro c; have aux:= pmin_mem.mpr c; simp_all
+      exact (empty_minus_iff).mp emp x mem
 
-lemma reduced_nontriv_iff : P.pmin ≠ 0 ↔ P.reduced.pmin ≠ 0 := by
+lemma reduced_nontriv_iff : pmin P ≠ 0 ↔ pmin (reduced P) ≠ 0 := by
   exact not_iff_not.mpr reduced_triv_iff
 
-lemma pos_min_reduced_mem (not_triv : P.pmin ≠ 0) : P.pmin ∈ P.reduced := by
-  have nemp : P ≠ ∅ := by
-     intro emp; exact not_triv (emp ▸ rfl)
-  have mem : P.pmin ∈ P := by
-   have mem := pmin_mem.mpr nemp; simp_all
-  simp only [Finset.reduced, mem_image, Finset.redper, ite_eq_left_iff]
-  use P.pmin; simp_all
+lemma pos_min_reduced_mem (not_triv : pmin P ≠ 0) : pmin P ∈ (reduced P)\{0} := by
+  have nemp : (P \ {0}).Nonempty := by exact pmin_pos.mp not_triv
+  have mem: pmin P ∈ P := by have mem:= pmin_mem.mpr nemp; simp_all
+  simp [redper, reduced]
+  apply And.intro _ not_triv
+  use pmin P; simp_all
 
-lemma reduced_mem_or (k : ℕ) (pos : k ≠ 0) :
-    k ∈ P.reduced ↔ k = P.pmin ∨ k + P.pmin ∈ P := by
-  constructor
-  · intro k_mem;
-    · by_cases k_pmin : k = P.pmin
-      · exact Or.inl k_pmin
-      simp_all [Finset.reduced]
+lemma reduced_mem_or (k : ℕ) (pos : k ≠ 0) : k ∈ (reduced P) \ {0} ↔
+  k = pmin P ∨ k + pmin P ∈ (P \ {0}) := by
+    apply Iff.intro
+    · intro k_mem
+      apply Decidable.or_iff_not_imp_left.mpr; intro neq
+      simp_all [reduced]
       let ⟨a,⟨a_mem,a_eq⟩⟩ := k_mem
-      have a1 : a ≠ P.pmin := by
+      -- apply Exists.elim k_mem; intro a a_mem
+      have a1 : a ≠ pmin P := by
         intro f;
-        rewrite [Finset.redper, if_pos f] at a_eq
-        exact k_pmin a_eq.symm
-      have k_plus : a = k + P.pmin := by
-        rewrite [Finset.redper, if_neg a1] at a_eq; rw [a_eq.symm]; omega
+        rewrite [redper, if_pos f] at a_eq
+        exact neq a_eq.symm
+      have k_plus : a = k + pmin P := by
+        rewrite [redper, if_neg a1] at a_eq; rw [a_eq.symm]; omega
       exact k_plus.symm ▸ a_mem
-  · intro or; apply Or.elim or
-    · intro k_eq
-      have mem := pos_min_reduced_mem (k_eq ▸ pos); simp_all
-    · intro k_plus
-      simp_all [Finset.reduced, Finset.redper]
-      use (k + P.pmin); simp_all
-
+    · intro or; apply Or.elim or
+      · intro k_eq
+        have mem := pos_min_reduced_mem (k_eq ▸ pos); simp_all
+      · intro k_plus
+        simp_all [reduced, redper]
+        use (k + pmin P); simp_all
 -- ########################################
--- # Multiperiodici y
+-- # Fine Wilf
 
-example (a b : ℕ) : a ≠ b ↔ ¬ a = b := by simp
+lemma nonepty_of_pmin_ne_gcd (pmin_ne_gcd : pmin P ≠ P.gcd id) : (P \ {0}).Nonempty := by
+    by_contra emp'
+    have emp: (P \ {0}) = ∅ := by exact not_nonempty_iff_eq_empty.mp emp'
+    have gcd_zer: (P \ {0}).gcd id = 0 := by
+      rw[emp]; exact Finset.gcd_empty
+    rw[gcd_pos_gcd, gcd_zer] at pmin_ne_gcd
+    apply pmin_ne_gcd
+    by_contra pos; exact emp' (pmin_pos.mp pos)
 
-lemma pmin_pos_of_pmin_ne_gcd (pmin_ne_gcd : P.pmin ≠ P.gcd id) : P.pmin ≠ 0 := by
-    intro zero
-    have : P.gcd id = 0 := by
-      rw[Finset.gcd_eq_zero_iff]; simp only [id_eq]; exact pmin_zero_iff.mp zero
-    simp_all
-
-lemma pmin_mem_of_pmin_ne_gcd (pmin_ne_gcd : P.pmin ≠ P.gcd id) : P.pmin ∈ P := by
-  have : P ≠ ∅ := by
-      intro emp
-      have : P.pmin = 0 := by rw[Finset.pmin, emp]; aesop
-      aesop
-  exact pmin_mem.mpr this
-
-lemma ex_of_pmin_ne_gcd (pmin_ne_gcd : P.pmin ≠ P.gcd id) : ∃ p ∈ P, p ≠ 0 ∧ p ≠ P.pmin := by
-    by_contra all;
-    have all': ∀ p ∈ P, p = 0 ∨ p = P.pmin := by
-      intro p p_mem
-      rcases Nat.eq_zero_or_pos p with rfl | pos_q;
-      · simp
-      · aesop
-    have := pmin_mem_of_pmin_ne_gcd pmin_ne_gcd
-    have dvd1 : P.gcd id ∣ P.pmin := by
-      exact Finset.gcd_dvd this
-    have dvd2 : P.pmin ∣ P.gcd id := by
-      apply Finset.dvd_gcd
-      intro b b_mem
-      rcases all' b b_mem with rfl | pos_q;
-      · simp
-      · rw[pos_q]; exact dvd_refl (P.pmin)
-    exact pmin_ne_gcd (Nat.dvd_antisymm dvd2 dvd1)
-
-lemma reduce_decrease_sum (pmin_ne_gcd : P.pmin ≠ P.gcd id) : P.reduced.sum id < P.sum id := by
+lemma reduce_decrease_sum (pmin_ne_gcd : pmin P ≠ P.gcd id) : (reduced P).sum id < P.sum id := by
   -- empty set would have gcd equal to posmin
-  have le: P.reduced.sum id ≤ P.sum P.redper := by
+  have nontriv: (P \ {0}).Nonempty := by exact nonepty_of_pmin_ne_gcd pmin_ne_gcd
+  rw[gcd_pos_gcd] at pmin_ne_gcd
+  have le: (reduced P).sum id ≤ P.sum (redper P) := by
       apply sum_image_le_of_nonneg; simp
   apply lt_of_le_of_lt le; clear le
-  apply redper_sum_less
-  exact ex_of_pmin_ne_gcd pmin_ne_gcd
+  refine redper_sum_less ?_
+  -- also singletom would have gcd equal to posmin
+  have sing: (P \ {0}) ≠ {pmin P} := by
+      intro min; simp_all
+  -- singleton is dealt with by predicate nontrivial
+  have nontrivial: (P \ {0}).Nontrivial :=
+    (Finset.nontrivial_iff_ne_singleton (pmin_mem.mpr nontriv)).mpr sing
+  let ⟨p,⟨mem, neq⟩⟩ := Nontrivial.exists_ne nontrivial (pmin P)
+  use p
 
 def FWlength (P : Finset ℕ) : ℕ :=
-    if eq: P.pmin = gcd P id then
-        P.pmin-1
+    if eq: pmin P = gcd P id then
+        pmin P-1
     else
-      (P.pmin + max (P.pmin-1) (FWlength P.reduced))
+      (pmin P + max (pmin P-1) (FWlength (reduced P)))
 termination_by P.sum id
 decreasing_by
  exact reduce_decrease_sum eq
 
-#eval Nat.gcd 0 (3 : ℕ)
+def takelen (n : ℕ) (w : List ℕ) := take n (w ++ (drop w.length (range n)))
 
-lemma diff_eq_gcd_of_diff_dvd (p q : ℕ) (diff_dvd_q : p - q ∣ q) : (p - q) = p.gcd q := by
-  by_cases diff_pos : p - q = 0
-  · simp_all
-  have : p - q + q = p := by omega
-  have := (this ▸ (Nat.dvd_add_right (dvd_refl (p - q))).mpr diff_dvd_q)
-  exact Nat.dvd_antisymm (Nat.dvd_gcd this diff_dvd_q)
-   (Nat.dvd_sub (p.gcd_dvd_left q) (p.gcd_dvd_right q))
+@[simp]
+lemma takelen_len (n : ℕ) (w : List ℕ) : (takelen n w).length = n := by
+   simp_all [takelen]; exact le_add_tsub
 
-lemma finset_gcd_nat_gcd (p q : ℕ) : Finset.gcd {p, q} id = p.gcd q := by
-      have eq : insert q {p} = ({p, q} : Finset ℕ) := by aesop
-      have : Finset.gcd (insert q {p}) id =
-        Nat.gcd (id q) (Finset.gcd {p} id) := Finset.gcd_insert
-      rw[eq] at this
-      simp_all[Nat.gcd_comm q p]
+@[simp]
+lemma takelen_short (n : ℕ) (w : List ℕ) (short : w.length ≤ n) :
+  takelen n w = w ++ (drop w.length (range n)) := by simp_all[takelen]
 
-lemma reduced_gcd_eq (P : Finset ℕ) : P.reduced.gcd id = P.gcd P.redper := by
-    rw[Finset.reduced]
+lemma interval_sing (n : ℕ) (pos : n ≠ 0) : drop (n-1) (range n) = [n-1] := by
+  simp[(Nat.succ_pred_eq_of_ne_zero pos) ▸ @List.range_succ (n-1)]
+
+def prepend (n : ℕ) (w : List ℕ) := takelen n w ++ w
+
+lemma prepend_len (n : ℕ) (w : List ℕ) : (prepend n w).length = w.length + n := by
+   simp_all [takelen,prepend]; omega
+
+def GFW (P : Finset ℕ) (k : ℕ) : List ℕ :=
+ if pmin P = 0 then []
+ else
+   if k ≤ pmin P then range k
+    else prepend (pmin P) (GFW (reduced P) (k-pmin P))
+
+lemma GFW_length (P : Finset ℕ) (k : ℕ) (not_triv : pmin P ≠ 0) : length (GFW P k) = k := by
+  by_cases short : k ≤ pmin P
+  · rw [GFW, if_neg not_triv, if_pos short]; simp
+  · have not_triv' := fun x ↦ not_triv ((reduced_triv_iff).mpr x)
+    have len := GFW_length (reduced P) (k - pmin P) not_triv'
+    rw [GFW, if_neg not_triv, if_neg short, prepend_len]; omega
+
+def FWword (P : Finset ℕ) : List ℕ := GFW P (FWlength P)
+
+lemma pref_prolong {u v w z : List α} (pref : u <+: w ++ z) (pref' : z <+: v) : u <+: w ++ v := by
+  let ⟨t, ht⟩ := pref'; rewrite[← ht, ← append_assoc]
+  let ⟨t, ht⟩ := pref; rewrite[← ht]; simp
+
+lemma take_split (u v : List α) (n : ℕ) (len : length u ≤ n) :
+ take n (u ++ v) = u ++ take (n - length u) v := by
+  simp [(Nat.add_sub_cancel' len) ▸ @take_add α (u ++ v) (length u) (n - length u)]
+
+lemma take_pref_of_le_length (v w : List α) (pref : v <+: w) (len : p ≤ v.length) :
+  take p w = take p v := by
+   let ⟨t,eq⟩ := pref;  nth_rw 1 [eq.symm]; simp [take_append_of_le_length, len]
+
+lemma period_suffix_period (v w : List α) (suf : v <:+ w) (per : w.HasPeriod p) :
+  v.HasPeriod p := by
+   let ⟨u, eq⟩ := suf; simp_all [hasPeriod_factor_hasPeriod u v [] p]
+
+lemma pref_prod_le (w : List α) (pref1 : u <+: v ++ w) (len : u.length ≤ v.length) :
+  u <+: v := by exact (isPrefix_append_of_length len).mp pref1
+
+lemma periodicity_lemma_step (u v w : List α) :
+ (u++w <+: u ++ (u++w) ∧ u++w <+: (u++v) ++ (u++w)) ↔ w <+: u ++ w ∧ w <+: v ++ w := by
+   simp[prefix_append_right_inj u]; intro pref_u
+   apply Iff.intro
+   · intro pref_uv
+     let ⟨s,eq⟩ := pref_u; rw[← eq, ← append_assoc] at pref_uv
+     exact pref_prod_le _ pref_uv (by simp)
+   · intro pref_v; exact  pref_prolong pref_v pref_u
+
+lemma periods_drop (u w : List α) (k : ℕ) (per1 : (u ++ w).HasPeriod u.length)
+  (per2 : (u ++ w).HasPeriod (u.length + k)) : w.HasPeriod k := by
+    simp_all[HasPeriod]
+    rw[take_append] at per2
+    have p: w <+: take k w ++ (u ++ w) := by
+      have s0 : take (u.length + k) u = u := take_of_length_le (Nat.le_add_right u.length k)
+      have s1: u ++ w <+: u ++ take k w ++ (u ++ w) := by
+        simp_all
+      simp_all [prefix_append_right_inj u]
+    let ⟨s,eq⟩ := per1
+    rw[eq.symm] at p
+    rw[(append_assoc (take k w) w s).symm] at p
+    have len : w.length ≤ (take k w ++ w).length := by simp
+    exact (isPrefix_append_of_length len).mp p
+
+lemma periods_reduce_periods (w : List ℕ) (long : pmin P < w.length)
+  (pers : ∀ p ∈ (P \ {0}), w.HasPeriod p) :
+  (∀ q ∈ (reduced P)\{0}, (drop (pmin P) w).HasPeriod q) := by
+ intro q q_mem'
+ have q_mem := mem_singdiff.mp q_mem'
+ have nemp: ((reduced P)\{0}).Nonempty := by
+    have nemp: ((reduced P)\{0}) ≠ ∅ := by exact ne_empty_of_mem q_mem'
+    exact nonempty_iff_ne_empty.mpr nemp
+ have pos_Q: pmin (reduced P) ≠ 0 := by exact pmin_pos.mpr nemp
+ have pos: pmin P ≠ 0 := by
+   intro zero;
+   have notnemp:= pmin_zero.mp (reduced_triv_iff.mp zero)
+   exact notnemp nemp
+ let m := pmin P; let Q := reduced P
+ have P_nemp : (P \ {0}).Nonempty := by exact pmin_pos.mp pos
+ have m_mem: pmin P ∈ (P \ {0}) := by exact pmin_mem.mpr P_nemp
+ have per1 : w.HasPeriod m := by exact pers m m_mem
+ cases (reduced_mem_or q q_mem.2).mp q_mem' with -- min plus
+ | inl min =>
+   rewrite[min]
+   exact period_suffix_period (drop (pmin P) w) w (drop_suffix (pmin P) w) per1
+ | inr plus =>
+   have per2: w.HasPeriod (q + (pmin P)) := by
+     refine pers (q + pmin P) plus
+   simp_all
+   refine periods_drop (take m w) (drop m w) q ?per1 ?per2
+   · simp_all [take_append_drop m w, m, min_eq_left_of_lt long]
+   · have sum: pmin P + q = q + pmin P := Nat.add_comm (pmin P) q
+     simp_all [take_append_drop m w, m, min_eq_left_of_lt long]
+
+@[simp]
+lemma nemp_pos_len (w : List α) (nemp : w ≠ []) : w.length ≠ 0 := by
+  intro zero; apply nemp; exact length_eq_zero_iff.mp zero
+
+lemma all_long_periods (w : List α) (len : w.length ≤ m) (nemp : w ≠ []) : w.HasPeriod m := by
+   have mpos: m ≠ 0 := by
+     intro zero; apply nemp; simp_all [length_eq_zero_iff]
+   rw[HasPeriod, take_of_length_le len]
+   simp_all
+
+lemma prefix_take_of_len_le {α} (w : List α) (m : ℕ) (u : List α) (len : w.length ≤ m) :
+  w <+: take m (w ++ u) := by
+   have t := @take_length_add_append α w u (m-w.length)
+   simp_all
+
+lemma prefix_extend {α} (u v w : List α) (pref : u <+: v) : u <+: v ++ w := by
+  let ⟨t, eq⟩ := pref; rw[eq.symm]; simp
+
+lemma period_prepend (w : List ℕ) (m : ℕ) (per : w.HasPeriod m) : (prepend m w).HasPeriod m := by
+  rw [HasPeriod, prepend, takelen]; rw[HasPeriod] at per
+  cases le_total w.length m with
+  | inl short =>
+    simp_all[prefix_extend, prefix_take_of_len_le]
+  | inr long =>
+    simp_all[take_append_of_le_length long]
+
+theorem takelen_take_add (m k : Nat) (w : List ℕ) :
+  takelen m w ++ take k w = take (m + k) (prepend m w) := by
+    rw[take_add, prepend]; simp_all
+
+lemma periods_prepend (w : List ℕ) (m k : ℕ) (per1 : w.HasPeriod m) (per2 : w.HasPeriod k) :
+  (prepend m w).HasPeriod  (m + k) := by
+   have per1': (prepend m w).HasPeriod  m := period_prepend w m per1; clear per1
+   rw[HasPeriod,←takelen_take_add,prepend]; rw[HasPeriod] at per1'
+   rw[HasPeriod] at per2;
+   have per3 : w <+: takelen m w ++ w := by
+    simp_all[prepend]
+   have : takelen m w ++ w <+: takelen m w ++ take k w ++ (takelen m w ++ w) :=
+     (((periodicity_lemma_step  (takelen m w) (take k w) w).mpr) (And.intro per3 per2)).2
+   simp_all[append_assoc, prefix_append_right_inj]
+
+lemma periods_prepend_periods (w : List ℕ) (red_pers : ∀ q ∈ (reduced P) \ {0}, w.HasPeriod q) :
+  (∀ p ∈ P \ {0}, (prepend (pmin P) w).HasPeriod p) := by
+  intro p mem'
+  have pmem := (mem_singdiff).mp mem'
+  have pos : pmin P ≠ 0 := by exact mem_pmin_pos mem'
+  · -- let Q := reduced P; let m := pmin P
+    have Q_mem : pmin P ∈ (reduced P)\{0} := pos_min_reduced_mem pos
+    by_cases min_per : p = (pmin P)
+    · simp_all[period_prepend w (pmin P) (red_pers (pmin P) Q_mem)]
+    · have p_ge: pmin P ≤ p := by exact pmin_min mem'
+      have p_split: (pmin P) + (p - (pmin P)) = p := by omega
+      refine (p_split ▸ (periods_prepend w (pmin P) (p - (pmin P)))) ?per1 ?per2
+      · exact red_pers (pmin P) Q_mem
+      · have pm_pos: p - (pmin P) ≠ 0 := by omega
+        have p_gt: (pmin P) < p := by omega
+        have diff_mem: p - (pmin P) ∈ (reduced P)\{0} :=  per_reduced_mem pmem.1 p_gt
+        exact red_pers (p - (pmin P)) diff_mem
+
+lemma GFW_all_periods (P : Finset ℕ) (k p : ℕ) (per : p ∈ P \ {0}) :
+  (GFW P k).HasPeriod  p := by
+    let m := pmin P; let Q := reduced P;
+    have pmem := mem_singdiff.mp per
+    have m_pos: m ≠ 0 := by exact mem_pmin_pos per
+    cases (le_or_gt k m) with
+    | inl short =>
+       have k_le_p: k ≤ p := Nat.le_trans short (pmin_min per)
+       rw[HasPeriod, GFW]
+       simp_all[m]
+    | inr not_short =>
+      have reduced_pers (q : ℕ) (qmem : q ∈ (reduced P)\{0}) : (GFW Q (k-m)).HasPeriod q := by
+        refine GFW_all_periods Q (k - m) q ?_
+        simp_all[Q]
+      have not_le: ¬ k ≤ m := by omega
+      have gfw : GFW P k = prepend m (GFW Q (k-m)) := by
+           rw [GFW]
+           simp[m, not_le, m_pos, Q]
+      exact (gfw ▸ (periods_prepend_periods (GFW Q (k - m)) reduced_pers)) p per
+
+lemma GFW_prefix (ne_zero : pmin P ≠ 0) (lt_k : pmin P < k) :
+  GFW (reduced P) (k - pmin P) <+: GFW P k := by
+    have gfw : GFW P k = prepend (pmin P) (GFW (reduced P) (k - pmin P)) := by
+      rw[GFW, if_neg ne_zero, if_neg]; simp_all
+    have drop: drop (pmin P) (GFW P k) = GFW (reduced P) (k - pmin P) := by
+      rw[prepend] at gfw; rw[gfw]; apply List.drop_left'
+      exact takelen_len (pmin P) (GFW (reduced P) (k - pmin P))
+    have per : (GFW P k).HasPeriod  (pmin P) := by
+      apply GFW_all_periods
+      apply pmin_mem.mpr; exact pmin_pos.mp ne_zero
+    have := period_pref_drop per
+    rwa[drop] at this
+
+lemma reduced_gcd_eq (P : Finset ℕ) : (reduced P).gcd id = P.gcd (redper P) := by
+    rw[reduced]
     exact Eq.symm gcd_eq_gcd_image
 
-lemma reduced_gcd :  P.reduced.gcd id = P.gcd id := by
-  -- lépe vyřešit prázdný případ?; zdá se, že neprázdnost je potřeba jen pro dvd1 v první větvi
-  refine dvd_antisymm ?div1 ?div2;
-  · suffices ∀ b ∈ P, P.gcd P.redper ∣ b by
-      have h := Finset.dvd_gcd this; rwa[← reduced_gcd_eq] at h
-      -- by showing that P.gcd P.redper divides every b from P
-      -- and this is becasue P.gcd P.redper divides both (P.pmin)
-      -- and b - (P.pmin) since these are two elements of reduced P
-    intro b b_mem
-    rcases eq_or_ne b 0 with rfl | b_pos;
-    · exact Nat.dvd_zero (P.gcd P.redper)
-    have dvd : P.gcd P.redper ∣ P.pmin := by
-      rcases eq_or_ne (P.pmin) 0 with zero | pos;
-      · rw [zero]; exact Nat.dvd_zero (P.gcd P.redper)
-      · exact (reduced_gcd_eq P ▸ (Finset.gcd_dvd (pos_min_reduced_mem pos)))
-    rcases eq_or_ne b P.pmin with rfl | b_large
-    · exact dvd
-    have le: P.pmin ≤ b := by exact (pmin_min b b_mem b_pos)
-    have red_b: P.redper b = b - P.pmin := by
-        rw[Finset.redper, if_neg b_large]
-    exact (Nat.dvd_sub_iff_left le dvd).mp (red_b ▸ (Finset.gcd_dvd b_mem))
-    -- similarly, we show  P.gcd id ∣ P.gcd P.redper
-    -- by showing that P.gcd id divides every b from reduced P
-  · suffices ∀ b ∈ P.reduced, P.gcd id ∣ b from Finset.dvd_gcd this
-    intro b b_mem
-    rcases eq_or_ne b 0 with rfl | b_pos
+lemma reduced_gcd : (reduced P).gcd id = P.gcd id := by
+  by_cases nontriv : (P \ {0}).Nonempty
+  · refine dvd_antisymm ?div1 ?div2;
+    · rw[reduced_gcd_eq]
+      rw[gcd_pos_gcd]
+      refine Finset.dvd_gcd ?g1
+      /- by showing that P.gcd (redper P) divides every b from P
+      and this is becasue P.gcd (redper P) divides both (pmin P) and b - (pmin P)
+      since these are two elements of reduced P -/
+      intro b b_mem
+      have dvd1 : P.gcd (redper P) ∣ (pmin P) := by
+            have m_mem: pmin P ∈ (P \ {0}) := pmin_mem.mpr nontriv
+            have pmin_id: pmin P = (redper P) (pmin P) := by rw[redper]; simp
+            rw[pmin_id]
+            exact Finset.gcd_dvd (mem_singdiff.mp (pmin_mem.mpr nontriv)).1
+      have le: pmin P ≤ b := pmin_min b_mem
+      by_cases min: b = pmin P
+      · simp_all
+      · have red_b: (redper P) b = b - pmin P := by
+          rw[redper]
+          simp[min]
+        have dvd2 : P.gcd (redper P) ∣ b - pmin P := by
+            rw[←red_b]
+            exact Finset.gcd_dvd (mem_singdiff.mp b_mem).1
+        exact (Nat.dvd_sub_iff_left le dvd1).mp dvd2
+      /- similarly, we show  P.gcd id ∣ P.gcd (redper P)
+      by showing that P.gcd id divides every b from reduced P -/
+    · rw[@gcd_pos_gcd (reduced P)]
+      refine Finset.dvd_gcd ?g2
+      intro b b_mem
+      have dvd1 : P.gcd id ∣ pmin P := by
+        have m_mem: pmin P ∈ P := (mem_singdiff.mp (pmin_mem.mpr nontriv)).1
+        exact Finset.gcd_dvd m_mem
+      cases (reduced_mem_or b (mem_singdiff.mp b_mem).2).mp b_mem with -- min plus
+      | inl min =>
+        simp_all
+      | inr plus =>
+        have dvd2 : P.gcd id ∣ b + pmin P :=  Finset.gcd_dvd (mem_singdiff.mp plus).1
+        exact (Nat.dvd_add_iff_left dvd1).mpr dvd2
+  · aesop
+
+lemma prepend_periods {α : Type u} [DecidableEq α] (p n : ℕ) (w : List α) (dvd : p ∣ n)
+  (len : n ≤ w.length) (per : w.HasPeriod p) : (take n w ++ w).HasPeriod p := by
+    by_cases zero: n = 0
+    -- zapomenutý případ n = 0
     · simp_all
-    have dvd : P.gcd id ∣ P.pmin := by
-      cases eq_or_ne (P.pmin) 0 with
-      | inl =>  simp_all
-      | inr pos => exact Finset.gcd_dvd (pos_pmin_mem pos)
+    · rw[HasPeriod_iff_mod];
+      have mod_w : ∀ i < w.length, w[i]? = w[i % p]? := by
+        exact fun i a => HasPeriod_mod p i w per a
+      have per' := per; simp[HasPeriod_iff_mod] at per';
+      -- have p_pos: 0 < p := Nat.zero_lt_of_ne_zero
+      simp[len]
+      intro i less_i
+      have mod_p: ∀ j < n + length w, (take n w ++ w)[j]? = w[j%p]? := by
+         intro j less_j
+         by_cases pref: j < n
+         -- indeces within take n w can be reduced due to the period of w
+         · exact calc
+            (take n w ++ w)[j]? = (take n w)[j]? := by
+              refine getElem?_append_left ?_; simp_all
+            _ = w[j]? := by exact getElem?_take_of_lt pref
+            _ = w[j%p]? := by refine mod_w j ?_; omega
+         -- larger indeces are indeces of w decreased by n
+         · have j_minus: j - n < w.length := by omega
+           have j_mod: (j - n)%p = j%p := by
+            convert_to (j - p*(n/p))%p = j%p -- pouzita fancy metoda convert_to
+            · rw[Nat.mul_div_cancel' dvd]
+            refine Nat.sub_mul_mod ?_
+            rw[Nat.mul_div_cancel' dvd]
+            simp_all
+           exact calc
+            (take n w ++ w)[j]? = w[j-n]? := by
+              convert_to (take n w ++ w)[j]? = w[j-(take n w).length]?
+              · simp_all
+              refine getElem?_append_right ?_; simp_all
+             _ = w[(j-n)%p]? := by refine mod_w (j-n) ?_; omega
+             _ = w[j%p]? := by rw[j_mod]
+      have p_le_n : p ≤ n := Nat.le_of_dvd (by omega) dvd
+      have p_pos : p ≠ 0 := by exact ne_zero_of_dvd_ne_zero (by omega) dvd
+      have less_mod: i%p < n + w.length := by
+       have : i % p < p := Nat.mod_lt i (by omega); omega
+      rw [mod_p i less_i, mod_p (i%p) less_mod, Nat.mod_mod]
 
-    cases (reduced_mem_or b b_pos).mp b_mem with
-    | inl eq => simp_all
-    | inr plus =>
-      have dvd2 : P.gcd id ∣ b + P.pmin := Finset.gcd_dvd plus
-      exact (Nat.dvd_add_iff_left dvd).mpr dvd2
+theorem multiperiodicity_lemma (P : Finset ℕ) (w : List ℕ) (len : FWlength P < w.length)
+  (pers : ∀ p ∈ P \ {0}, w.HasPeriod p) (nemp : (P \ {0}).Nonempty) : w.HasPeriod (P.gcd id) := by
+    let Q := reduced P; let m := pmin P; set d := P.gcd id; let w' := drop m w
+    have gcd_pos: d ≠ 0 := by exact pos_gcd_pos.mpr nemp
+    by_cases gcd_triv: d ∈ P
+    · simp_all [d]
+    · have m_mem: m ∈ (P \ {0}) := by exact pmin_mem.mpr nemp
+      have not_gcd: m ≠ d := by intro; simp_all
+      have m_pos: m ≠ 0 := by exact pmin_pos.mpr nemp
+      have m_le: m ≤ FWlength P := by
+        rw [FWlength]; simp_all[m,d]
+      have m_less : m < w.length := by omega
+      have fwl: FWlength P = m + max (m-1) (FWlength Q) := by
+          simp_all [m,d,Q]; rw [FWlength]; simp [not_gcd]
+      have gcd_Q: Q.gcd id = d := by exact reduced_gcd
+      have Q_nemp: (Q\{0}).Nonempty := by
+        rw[pos_gcd_pos.symm, gcd_Q]; simpa
+      have IH: w'.HasPeriod d := by
+        rw[←gcd_Q]
+        refine multiperiodicity_lemma Q w' ?len' ?all_pers' Q_nemp
+        · exact List.lt_length_drop (by omega)
+        · intro q q_mem
+          simp [w']; exact periods_reduce_periods w m_less pers q q_mem
 
-lemma periods_drop (u w : List α) (k : ℕ)
-    (per1 : HasPeriod (u ++ w) u.length) (per2 : HasPeriod (u ++ w) (u.length + k)) :
-    HasPeriod w k := by
-  rw [HasPeriod]; rw [HasPeriod] at per1;  rw[HasPeriod, take_append] at per2
-  have p: w <+: take k w ++ (u ++ w) := by
-    have s0 : take (u.length + k) u = u := take_of_length_le (Nat.le_add_right u.length k)
-    have s1: u ++ w <+: u ++ take k w ++ (u ++ w) := by
-      simp_all
-    simp_all [prefix_append_right_inj u]
-  let ⟨s,eq⟩ := per1
-  have : u ++ w = w ++ s:= by simp_all
-  rw[this] at p
-  rw[(append_assoc (take k w) w s).symm] at p
-  have len : w.length ≤ (take k w ++ w).length := by simp
-  exact (isPrefix_append_of_length len).mp p
+      have m_ne_d : m ≠ d := by simp_all
+      have w'_len: m ≤ w'.length := by
+        rw[FWlength] at len
+        simp [m_ne_d, m, d] at len
+        unfold w'; rw[length_drop]
+        omega
+      have w_eq: take m w' ++ w' = w := by
+        unfold w'
+        have per_m: w.HasPeriod m := by exact pers m m_mem
+        rw[HasPeriod] at per_m
+        have drop_per : drop m w <+: w := by
+          simpa [take_append_drop, per_m] using @prefix_append_right_inj ℕ (drop m w) w (take m w)
+        have take_after_drop : take m (drop m w) = take m w := by
+          let ⟨s,eq⟩ := drop_per;
+          have goal: take m (drop m w ++ s) = take m (drop m w) := by
+            exact take_append_of_le_length w'_len
+          rw [eq] at goal; exact goal.symm
+        rw[take_after_drop]
+        exact take_append_drop m w
+      refine (w_eq ▸ prepend_periods d m w' ?_ ?_ IH)
+      · exact gcd_dvd (mem_singdiff.mp m_mem).1
+      · exact w'_len
+    termination_by P.sum id
+    decreasing_by
+      exact reduce_decrease_sum not_gcd
 
-lemma periods_reduce_periods (w : List ℕ) (long : P.pmin < w.length)
-    (pers : ∀ p ∈ P, HasPeriod w p) :
-    (∀ q ∈ P.reduced, HasPeriod (drop (P.pmin) w) q) := by
- intro q q_mem'
- rcases Nat.eq_zero_or_pos q with rfl | pos_q
- · simp_all
- let m := P.pmin; let Q := P.reduced
- have m_mem_P : P.pmin ∈ P := by
-   rw [pmin_mem]; intro emp; rw [reduced_empty_iff.symm] at emp; simp_all only [notMem_empty]
- have take_m_len: (take m w).length = m := length_take_of_le (Nat.le_of_lt long)
- cases (reduced_mem_or q (Nat.ne_of_gt pos_q)).mp q_mem' with
- | inl min =>
-    rewrite[min]
-    apply hasPeriod_factor_hasPeriod (take (P.pmin) w) (drop (P.pmin) w) [] P.pmin
-    aesop
- | inr plus =>
-   refine periods_drop (take m w) (drop m w) q ?per1 ?per2
-   · rw [take_append_drop m w, take_m_len]
-     exact pers m m_mem_P
-   · rw [take_append_drop m w,take_m_len, m.add_comm q]
-     exact pers (q + m) plus
+lemma GFW_alphabet (P : Finset ℕ) (k n : ℕ) (mem : n ∈ GFW P k) : n < k := by
+  by_cases zero: pmin P = 0
+  · simp[GFW, zero] at mem
+  · -- cases' em (k ≤ pmin P) with short long
+    by_cases short: k ≤ pmin P
+    · simp[GFW, zero, short] at mem; exact mem
+    · rw[GFW, if_neg zero, if_neg short] at mem
+      rw[prepend, takelen, mem_append] at mem
+      cases mem with -- in_take in_gfw
+      | inl in_take =>
+        apply mem_of_mem_take at in_take
+        rw[mem_append] at in_take
+        cases in_take with -- in_gfw in_range
+        | inl in_gfw =>
+          have ind := GFW_alphabet (reduced P) (k - pmin P) n in_gfw
+          omega
+        | inr in_range =>
+          apply mem_of_mem_drop at in_range
+          rw [List.mem_range] at in_range
+          omega
+      | inr in_gfw =>
+        have ind := GFW_alphabet (reduced P) (k - pmin P) n in_gfw
+        omega
 
-lemma length_of_long_nontriv (w : List ℕ) (len : FWlength P < w.length)
-    (nontriv : P.pmin ≠ P.gcd id) : P.pmin ≤ w.length - P.pmin := by
-  rw[FWlength, dite_eq_ite, if_neg nontriv] at len
-  omega
+/-
+Characterization of new letters added when a word is prepended with its "prefix" longer
+than the word itself (see `takelen` and `prepend`)
+-/
 
-lemma append_of_long_period_nontriv (w : List ℕ) (len : FWlength P < w.length)
-    (per : HasPeriod w (P.pmin)) (nontriv : P.pmin ≠ P.gcd id) :
-    take P.pmin (drop P.pmin w) ++ drop P.pmin w = w := by
-  have w'_len: P.pmin ≤ (drop P.pmin w).length := by
-    have := length_of_long_nontriv w len nontriv; rwa[length_drop]
-  have : take P.pmin (drop P.pmin w) ++ drop P.pmin w = take P.pmin w ++ drop P.pmin w := by
-    let ⟨s,eq⟩ := per.drop_prefix P.pmin
-    exact (append_left_inj (drop P.pmin w)).mpr (eq ▸ take_append_of_le_length w'_len).symm
-  rwa [take_append_drop] at this
+lemma GFW_new_letters (k i : ℕ) (k_gt : pmin P < k)
+  (i_in_gfw : i < (GFW P k).length) (i_new : (GFW (reduced P) (k - pmin P)).length ≤ i % (pmin P)) :
+  (GFW P k)[i] = i ∧ i%(pmin P) = i := by
+    let m:= pmin P; let w:= GFW P k; let w' := GFW (reduced P) (k - pmin P)
+    change w'.length ≤ i%m at i_new;
+    have m_pos : 0 < m := by
+       by_contra zero; simp at zero
+       have : GFW P k = [] := by rw[GFW, if_pos zero]
+       simp_all only [length_nil, Nat.not_lt_zero]
+    have m_ne_zero: pmin P ≠ 0 := by exact Nat.ne_zero_of_lt m_pos
+    have i_lt_k : i < k := by
+      simpa [GFW_length P k m_ne_zero] using i_in_gfw
+    have w'_len: w'.length = k - m := GFW_length (reduced P) (k - pmin P)
+      (reduced_nontriv_iff.mp m_ne_zero)
+    have i_less_m : i < m := by
+      by_contra le; simp at le
+      have mod_eq_mod : i%m = (i-m)%m := by exact Nat.mod_eq_sub_mod le
+      have minus_lt : i - m < k - m := Nat.sub_lt_sub_right le i_lt_k
+      have mod_lt: i%m < k -m := by
+        simpa[mod_eq_mod] using (Nat.mod_lt_of_lt minus_lt)
+      have sed_contra : k - m ≤ i%m := by simpa[w'_len] using i_new
+      exact (Nat.lt_le_asymm mod_lt) sed_contra
 
-theorem finsetGcd (P : Finset ℕ) (w : List ℕ) (len : FWlength P < w.length)
-    (pers : ∀ p ∈ P, HasPeriod w p) : HasPeriod w (P.gcd id) := by
-  let d := P.gcd id; let Q := P.reduced; let m := P.pmin; let w' := drop m w
-  by_cases d_pos : d = 0
-  · simp[d,d_pos]
-  by_cases d_mem : d ∈ P
-  · exact pers d d_mem
-  have m_mem : m ∈ P := by
-     apply pmin_mem.mpr; intro emp; aesop
-  have m_ne_d : m ≠ d := by aesop
-  have m_le_minus : m ≤ w.length - m := length_of_long_nontriv w len m_ne_d
-  have IH: HasPeriod  w' d := by
-    have m_less : m < w.length := by omega
-    have w'_len: FWlength Q < w'.length := by
-      have : FWlength P = m + max (m - 1) (FWlength Q) := by
-        unfold m; rw [FWlength, dite_eq_ite, if_neg m_ne_d]
-      exact lt_length_drop (by omega)
-    have : Q.gcd id = d := reduced_gcd
-    exact (this ▸ (finsetGcd Q w' w'_len (periods_reduce_periods w m_less pers)))
-  have ext_per : HasPeriod (take m w' ++ w') d := by
-    have w'_len : m ≤ w'.length := by rw[length_drop]; omega
-    exact extend_periods_left d m w' (Finset.gcd_dvd m_mem) w'_len IH
-  have ext_eq: take m w' ++ w' = w := by
-    exact append_of_long_period_nontriv w len (pers (Finset.pmin P) m_mem) m_ne_d
-  exact (ext_eq ▸ ext_per)
-termination_by P.sum id
-decreasing_by
-  exact reduce_decrease_sum m_ne_d
+    have i_mod_m : i%m = i := by exact Nat.mod_eq_of_lt i_less_m
+    rw[i_mod_m] at i_new
 
-lemma allProofsAreTheSame (P : Finset ℕ) (w : List ℕ) (p1 : HasPeriod w (P.gcd id))
- (p2 : HasPeriod w (P.gcd id)) : p1 = p2 := rfl
+    have w_form: w = prepend m w' := by
+      unfold w; rw[GFW, if_neg, if_neg]; all_goals omega
 
-#check fun a b => a = b
+    have w_i: w[i]? = i := by
+      exact calc
+        w[i]? = (takelen m w' ++ w')[i]? := by  rw [w_form, prepend]
+        _ = (takelen m w')[i]? := by
+          refine List.getElem?_append_left ?_
+          rw[takelen_len]; exact i_less_m
+        _ =  (w' ++ drop w'.length (List.range m))[i]? := by
+          rw[takelen_short m w']
+          have : w'.length ≤ i%m := by omega
+          omega
+        _ = (drop w'.length (List.range m))[i - w'.length]? := by
+          refine List.getElem?_append_right i_new
+        _ = i := by
+          simp_all[m]
 
-/-- The length for two periods is the one appearing in the Periodicity Lemma `HasPeriod.gcd`. -/
-lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣ p) :
-    FWlength {p, q} = p + q - p.gcd q - 1 := by
-  have q_pos : q ≠ 0 := by intro zero; exact not_dvd1 (zero ▸ (Nat.dvd_zero p))
-  have p_pos : p ≠ 0 := by intro zero; exact not_dvd2 (zero ▸ (Nat.dvd_zero q))
-  cases hyp : compare p q with
-  | lt => -- if `p` is less than `q`, switch the two periods
-      have p_lt_q := Nat.compare_eq_lt.mp hyp
-      have switch : {p, q} = ({q, p} : Finset ℕ) := by aesop
-      exact (add_comm p q ▸ p.gcd_comm q ▸ switch ▸ FWlength_two_pers q p not_dvd2 not_dvd1)
-  | eq =>
-      have p_eq_q := Nat.compare_eq_eq.mp hyp
-      have : {p, q} = ({p} : Finset ℕ) := by simp_all
-      have : Finset.pmin {p, q} = Finset.gcd {p, q} id := by
-        rw[this]; simp_all
+    apply And.intro
+    · exact (getElem_eq_iff i_in_gfw).mpr w_i
+    · exact i_mod_m
+
+lemma GFW_old_letters (k i : ℕ) (k_gt : pmin P < k)
+  (i_in_gfw : i < (GFW P k).length) (i_old : i % (pmin P) < (GFW (reduced P) (k - pmin P)).length) :
+  (GFW P k)[i] < k - pmin P := by
+    let m:= pmin P; let w:= GFW P k; let w' := GFW (reduced P) (k - pmin P)
+    change i%m < w'.length at i_old;
+    have k_ne_zero: k ≠ 0 := by exact Nat.ne_zero_of_lt k_gt
+
+    have m_pos : 0 < m := by
+       by_contra zero; simp at zero
+       have : GFW P k = [] := by rw[GFW, if_pos zero]
+       simp_all only [length_nil, Nat.not_lt_zero]
+    have m_ne_zero: pmin P ≠ 0 := by exact Nat.ne_zero_of_lt m_pos
+
+    have m_mem: m ∈ P \ {0} :=  pmin_mem.mpr (pmin_pos.mp m_ne_zero)
+    have per_m : w.HasPeriod m := GFW_all_periods P k m m_mem
+    have mod_m : ∀ i < w.length, w[i]? = w[i % m]? := (HasPeriod_iff_mod m w).mp per_m
+
+    have w_form: w = prepend m w' := by
+      unfold w; rw[GFW, if_neg, if_neg]; all_goals omega
+
+    exact
+      calc
+        w[i] = w[i]? := by exact (getElem?_eq_getElem i_in_gfw).symm
+        _ = w[i%m]? := by exact HasPeriod_mod m i w per_m i_in_gfw
+        _ = (takelen m w' ++ w')[i%m]? := by rw [w_form, prepend]
+        _ = (takelen m w')[i%m]? := by
+                refine List.getElem?_append_left ?_
+                rw[takelen_len];  exact Nat.mod_lt i m_pos
+        _ = (take m w')[i%m]? := by
+              rw[takelen, take_append]
+              refine List.getElem?_append_left ?_
+              have i_mod_lt : i%m < m := Nat.mod_lt i m_pos
+              simp[i_old, i_mod_lt]
+        _ = w'[i%m]? := by
+              refine getElem?_take_of_lt ?_
+              exact Nat.mod_lt i m_pos
+        _ = w'[i%m] := by exact getElem?_eq_getElem i_old
+        _ < k - m :=  by
+              refine GFW_alphabet (reduced P) (k-m) w'[i%m] ?_
+              unfold w'; exact getElem_mem i_old
+
+theorem FW_length_correct (P : Finset ℕ) (ntriv : pmin P ≠ P.gcd id) :
+  ¬ (GFW P (FWlength P)).HasPeriod (P.gcd id) := by
+   let m:= pmin P; let d:= P.gcd id; let Q:= reduced P; let w:= GFW P (FWlength P)
+   have nemp: (P \ {0}).Nonempty := by exact nonepty_of_pmin_ne_gcd ntriv
+   have m_pos: m ≠ 0 := by exact pmin_pos.mpr nemp
+   have m_mem: m ∈ P := by
+     have : pmin P ∈ P \ {0} := pmin_mem.mpr nemp; simp_all[m]
+   -- m is not 1, otherwise it would be gcd
+   have m_gt_1: 1 < m := by
+      by_contra not_less
+      have m_1: m = 1 := by omega
+      have dvd : P.gcd id ∣ m := by exact gcd_dvd m_mem
+      rw[m_1] at dvd
+      have gcd_1: P.gcd id = 1 := by exact Nat.eq_one_of_dvd_one dvd
+      unfold m at m_1; rw[m_1,gcd_1] at ntriv; exact ntriv rfl
+   have Q_m_pos: pmin Q ≠ 0 := by exact reduced_nontriv_iff.mp m_pos
+     -- reduced_triv_iff: takto přímočará věta je pro exact daleko
+   have d_pos: d ≠ 0 := by exact pos_gcd_pos.mpr nemp
+   --have Q_pmin_le: pmin Q ≤ m := by ...
+   have d_le_m: d ≤ m := by
+     refine (Nat.le_of_dvd ?_ (gcd_dvd m_mem)); omega
+
+
+   have len_step: FWlength P = m + max (m-1) (FWlength Q) := by
       rw[FWlength]; aesop
-  | gt =>
-      have q_lt_p := Nat.compare_eq_gt.mp hyp; clear hyp
-      have min_q : Finset.pmin {p, q} = q := by
-        have : {p, q} \ {0} = ({p, q} : Finset ℕ) := by simp_all; omega
-        rw[Finset.pmin, this]; simp_all
-        exact min_eq_right_of_lt q_lt_p
-      have gcd_nat := finset_gcd_nat_gcd p q
-      have red_eq : Finset.reduced {p, q} = {p - q, q} := by
-        rw[Finset.reduced]; simp_all[Finset.redper]; aesop
-      have nontriv : ¬ q = p.gcd q := by
-        intro eq; exact not_dvd2 (eq.symm ▸ (Nat.gcd_dvd_left p q))
-      rw[FWlength, min_q, gcd_nat, red_eq, dite_eq_ite, if_neg nontriv]
-      have p_neq_q : p ≠ q := by omega
-      have gcd_stable:  (p - q).gcd q = p.gcd q := by
-        rw[Nat.gcd_sub_self_left (le_of_lt q_lt_p)]
-      have not_dvd' : ¬ q ∣ (p - q) := by
-        intro dvd
-        have sum : p - q + q = p := by omega
-        have dvd1 : q ∣ p := by
-          have := (@Nat.dvd_add_right q (p-q) q dvd).mpr (dvd_refl q); rwa[sum] at this
-        exact not_dvd2 dvd1
-      by_cases dvd' : (p - q) ∣ q
-      · have eq_gcd : (p - q) = p.gcd q := diff_eq_gcd_of_diff_dvd p q dvd'
-        have diff_le : p - q ≤ q := by rw[eq_gcd]; exact Nat.gcd_le_right p (by omega)
-        have diff_pos : p - q ≠ 0 := by omega
-        have diff_min : Finset.pmin {p - q, q} = p - q := by
-          have : {p - q, q} \ {0} = ({p - q, q} : Finset ℕ) := by simp_all; omega
-          rw[Finset.pmin, this]; simp_all
-          exact gcd_nat
-        have red_gcd' : Finset.gcd {p - q, q} id = (p - q).gcd q := finset_gcd_nat_gcd (p - q) q
-        have : FWlength {p - q, q} = (p - q) - 1 := by
-          rw[FWlength, dite_eq_ite, diff_min, red_gcd']; simp_all
-        have max_eq : max (q - 1) (p - q - 1) = q - 1 := by
-          have : p.gcd q ≤ q := Nat.gcd_le_right p (by omega)
-          have : (p.gcd q - 1) ≤ (q - 1) := by exact Nat.sub_le_sub_right this 1
-          rw[eq_gcd]; omega
-        rw[← eq_gcd, this, max_eq]; omega
-      · have gcd_le_diff := Nat.le_of_dvd (Nat.sub_pos_of_lt q_lt_p)
-            (Nat.dvd_sub (p.gcd_dvd_left q) (p.gcd_dvd_right q))
-        have : FWlength ({p - q, q} : Finset ℕ) = p - q + q - (p - q).gcd q - 1 :=
-          FWlength_two_pers (p - q) q dvd' not_dvd'
-        rw[this, gcd_stable]; omega
 
-end List
+   have len1: FWlength Q < FWlength P := by omega
+   have len2: ¬ FWlength P ≤ m := by omega
+
+   have fw_step: w = prepend m (GFW Q (FWlength P - m)) := by
+     unfold w
+     rw(config := {occs := .pos [1]})[GFW]
+     rw[if_neg];
+     · rw[if_neg]; exact len2;
+     · exact m_pos
+   by_cases optimal: m - 1 ≤ FWlength Q
+   · intro d_per
+     have fwlen: FWlength Q = FWlength P - m := by omega
+     have nemp_step: GFW Q (FWlength Q) ≠ [] := by
+       intro nil; rw[eq_nil_iff_length_eq_zero] at nil
+       rw[GFW_length Q (FWlength Q) Q_m_pos] at nil
+       omega
+     rw[fwlen.symm] at fw_step
+     have per_red: (GFW Q (FWlength Q)).HasPeriod (Q.gcd id) := by
+       --- důležitý krok pro indukci
+       unfold Q; rw[reduced_gcd]
+       rw[prepend] at fw_step
+       refine hasPeriod_factor_hasPeriod (takelen m (GFW Q (FWlength Q)))
+          (GFW Q (FWlength Q)) [] d ?_
+       rw[←fw_step, append_nil]; exact d_per
+     have Q_triv: pmin Q = Q.gcd id := by
+       by_contra Q_ntriv
+       exact (FW_length_correct Q Q_ntriv) per_red
+     have fw_Q_len: FWlength Q = d - 1 := by
+        rw[FWlength]; simp[Q_triv, d]; rw[reduced_gcd]
+     omega
+   · have fw_len : FWlength P - m = m - 1 := by omega
+     have len : (GFW Q (m-1)).length = m-1 := by exact GFW_length Q (m - 1) Q_m_pos
+     have len_le : (GFW Q (m - 1)).length ≤ m := by
+        simp[GFW_length Q (m - 1) Q_m_pos]
+     have fw : w = GFW Q (m-1)++[m-1]++GFW Q (m-1) := by
+        rw[prepend, fw_len] at fw_step
+        rw[takelen_short m (GFW Q (m-1)) len_le, len, interval_sing m m_pos] at fw_step
+        exact fw_step
+
+     -- we show that w has not period d by showing that its suffix [m-1]++GFW Q (m-1)
+     have goal: ¬ ([m-1]++GFW Q (m-1)).HasPeriod d := by
+       set u := [m-1]++GFW Q (m-1)
+       have len_u : u.length = m := by
+        unfold u; rw[length_append, GFW_length _ _ Q_m_pos]; simp; omega
+       have d_less_u: d < u.length := by omega -- this is needed so that u[m-1] is a valid term
+       have head: u[0] = m-1 := by exact rfl
+       have ud_mem: u[d] ∈ GFW Q (m-1) := by
+          have eq: u[d] = (GFW Q (m-1))[d-1] := by
+            apply getElem_append_right; simp; omega
+          rw[eq]
+          exact getElem_mem _
+       have ud_small: u[d] < m-1 := by exact GFW_alphabet Q (m - 1) u[d] ud_mem
+       intro per
+       rw[hasPeriod_iff_getElem?] at per
+       have absurd: u[0] = u[d] := by
+         have aux: 0 < u.length - d := by omega
+         have triv: 0 < u.length := by omega
+         simpa [triv, d_less_u] using per 0 aux -- explicitly adding inequalities does the trick
+       omega  -- a bit invisible way to say "and this is the required contradiction"
+     change ¬ w.HasPeriod d   -- rewriting the goal to more convenient form
+     /- we now show the actual goal by showing that w.HasPeriod d contradict just
+     proved auxiliar goal -/
+     intro has_period; -- assume in Isabelle is more readable
+     apply goal -- using the fact that negation is in fact implication
+     refine hasPeriod_factor_hasPeriod (GFW Q (m - 1)) ([m - 1] ++ GFW Q (m - 1)) [] d ?_
+     simpa [fw] using has_period
+ termination_by P.sum id
+ decreasing_by
+    exact reduce_decrease_sum ntriv
+
+theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
+  (all_pers : ∀ p ∈ P \ {0}, u.HasPeriod p) (non_triv : (P \ {0}).Nonempty) (i_in_u : i < u.length)
+  (j_in_u : j < u.length) (eq : (GFW P u.length)[i]? = (GFW P u.length)[j]?) : u[i] = u[j] := by
+    let m:= pmin P; let w:= GFW P (u.length); let k:= u.length;
+    let Q := reduced P; let u' := drop m u; let w' := GFW Q (u.length - m)
+
+    have m_ne_zero: pmin P ≠ 0 := by exact pmin_pos.mpr non_triv
+    have m_mem_pos: m ∈ P \ {0} := by exact pmin_mem.mpr non_triv
+    have Q_m_ne_zero: pmin Q ≠ 0 := by exact reduced_nontriv_iff.mp m_ne_zero
+    have w'_len: w'.length = k - m := by
+      unfold w'; rw[GFW_length]; exact Q_m_ne_zero
+    have u'_len: u'.length = k - m := by exact length_drop
+
+    have w_len : w.length = k := GFW_length P u.length m_ne_zero
+    have w'_eq_u'len: w'.length = u'.length := by simp_all only [length_drop, w', u']
+    --nasel aesop; ale pridal tam spoustu zbytecnosti
+
+    have u_per_m : u.HasPeriod m := all_pers m m_mem_pos
+
+    -- Taming the option
+
+    have j_in_w: j < w.length := by omega
+    have i_in_w: i < w.length := by omega
+    rw[getElem?_eq_getElem j_in_w, getElem?_eq_getElem i_in_w] at eq
+    rw[Option.some_inj] at eq
+
+    /- The proof is by induction on the construction of GFW.
+      The base case is trivial: all letters are distinct. -/
+    by_cases case: u.length ≤ m -- with base_case main_case
+    · have gfw: GFW P u.length = List.range k := by
+        rw[GFW, if_neg m_ne_zero, if_pos]; simp[m,case]
+      have : w[i]? = some i := by
+        unfold w; rw[gfw]; simp[k]; exact getElem?_range i_in_u
+      have wi : w[i] = i := by exact (getElem_eq_iff i_in_w).mpr this
+      have : w[j]? = some j := by
+        unfold w; rw[gfw]; simp[k]; exact getElem?_range j_in_u
+      have wj : w[j] = j := by exact (getElem_eq_iff j_in_w).mpr this
+      have ij: i = j := by
+        rwa[wi,wj] at eq
+      exact getElem_congr rfl ij i_in_u
+
+    /- Two basic ideas for the main case:
+    1. The inductive construction of GFW is to extend `w'` by its prefix of length `m`.
+    Since `u` is supposed to have a period `m`, the same construction applies to `u`.
+    2. Since both `u` and `w` have a period `m`, we work with `i%m`,
+    that is, we consider the prefix of length `m` only.
+
+    The main idea is slightly complicated if `u'` (and `w'`) is shorter than `m.`
+    Then we have to consider separately the new positions of `w`, defined not by `w'`
+    but by `range m` (see definitions of `prepend` and `takelen`).
+
+    Accordingly we disinguish "ordinary" and "special" cases.
+    -/
+    #check le_or_gt
+    · cases le_or_gt (w'.length) (i % m)  with-- special ordinary
+      -- `w[i%m]` is a "new" letter
+      | inl special =>
+        have new_letter : w[i] = i ∧ i%m = i := by
+          apply GFW_new_letters u.length i (by omega)
+          exact special
+
+      -- then also `w[i%m]` is a "new" letter
+        have j_special: w'.length ≤ j % m := by
+          by_contra j_mod_small; simp at j_mod_small
+          have j_in_gfw: j%m < w.length := by omega --jak pomocí simpu??
+            -- simpa[w_len,w'_len] using j_mod_small
+          have j_old: w[j] < k-m := by
+            exact GFW_old_letters u.length j (by omega) j_in_w j_mod_small
+          have i_old: w[i] < k-m := by
+              rwa[eq]
+          have sed_contra : k-m ≤ w[i] := (new_letter.1.symm ▸ (new_letter.2 ▸ (w'_len ▸ special)))
+          exact not_le_of_gt i_old sed_contra -- or just omega, even without sed_contra
+
+        have new_letter_j : w[j] = j ∧ j%m = j := by
+          apply GFW_new_letters u.length j (by omega)
+          exact j_special
+
+        have : i = j := by omega
+        /- simple rw[this] fails, because it should be applied even to the proof that `i`
+        is in the domain; `getElem_congr` is crucial -/
+        exact getElem_congr rfl this i_in_u -- the case `special` concluded
+
+        -- now `i` is not special, therefore also `j` is not special
+      | inr ordinary =>
+        have j_mod_in_w' : j%m < w'.length := by
+          by_contra j_special; simp at j_special
+          have new_letter_j : w[j] = j ∧ j%m = j := by
+           apply GFW_new_letters u.length j (by omega); exact j_special
+          have i_old: w[i] < k-m := by
+            exact GFW_old_letters u.length i (by omega) i_in_w ordinary
+          have j_old: j < k-m := by omega
+          omega
+
+        -- Indeces
+
+        have i_mod_in_u : i%m < u.length := by omega
+        have j_mod_in_u : j%m < u.length := by omega
+        have i_mod_in_u' : i%m < u'.length := by omega
+        have j_mod_in_u' : j%m < u'.length := by omega
+        have i_mod_in_w  : i%m < w.length := by omega
+        have j_mod_in_w  : j%m < w.length := by omega
+        have i_mod_in_w' : i%m < w'.length := by omega
+        have j_mod_in_w' : j%m < w'.length := by omega
+
+        -- Period of u
+
+        have u_mod_m (a : ℕ) (a_in: a < u.length) (a_mod_in: a%m < u.length) : u[a] = u[a % m] := by
+          have option:  u[a]? = u[a % m]? := ((HasPeriod_iff_mod m u).mp u_per_m) a a_in
+          rw[getElem?_eq_getElem a_in, getElem?_eq_getElem a_mod_in] at option
+          rwa[Option.some_inj] at option
+
+        -- Period of u'
+
+        have u'_all_pers : (∀ p ∈ Q\{0}, u'.HasPeriod p) := by
+            intro p mem; exact periods_reduce_periods u (by omega) all_pers p mem
+
+        have m_mem_Q: m ∈ Q\{0} := pos_min_reduced_mem m_ne_zero
+
+        have u'_per_m : u'.HasPeriod m := by exact u'_all_pers m m_mem_Q
+
+        -- Period of w'
+
+        have w_per_m: w.HasPeriod m := by
+          unfold w; exact GFW_all_periods P k m (by omega)
+
+        have w_mod_m (a : ℕ) (a_in: a < w.length) (a_mod_in: a%m < w.length) : w[a] = w[a % m] := by
+          have option:  w[a]? = w[a % m]? := ((HasPeriod_iff_mod m w).mp w_per_m) a a_in
+          rw[getElem?_eq_getElem a_in, getElem?_eq_getElem a_mod_in] at option
+          rwa[Option.some_inj] at option
+
+
+        have u'_pref: u' <+: u := by exact period_pref_drop (all_pers m m_mem_pos)
+
+        have w'_pref: w' <+: w := by exact GFW_prefix m_ne_zero (by omega)
+
+        have Q_nemp: (Q\{0}).Nonempty := by exact pmin_pos.mp Q_m_ne_zero
+
+        have IH  (h : w'[i%m]? = w'[j%m]?) : u'[i%m] = u'[j%m] := by
+          have eq1: w'[i%m]? = (GFW Q u'.length)[i % m]? := by
+            exact congrFun (congrArg getElem? (congrArg (GFW Q) (id (Eq.symm u'_len)))) (i % m)
+          have eq2: w'[j%m]? = (GFW Q u'.length)[j % m]? := by
+            exact congrFun (congrArg getElem? (congrArg (GFW Q) (id (Eq.symm u'_len)))) (j % m)
+          rw[eq1,eq2] at h
+          have u_len_decreases: u'.length < u.length := by omega
+          exact (FW_maximal_alphabet Q u' (i%m) (j%m) u'_all_pers Q_nemp i_mod_in_u' j_mod_in_u') h
+
+        exact calc
+          u[i] = u[i%m]  := by exact u_mod_m i i_in_u i_mod_in_u  -- by period of u
+          _    = u'[i%m] := by exact Eq.symm (IsPrefix.getElem u'_pref  i_mod_in_u') --prefix
+          _    = u'[j%m] := by
+              apply IH;
+              rw[getElem?_eq_getElem i_mod_in_w', getElem?_eq_getElem j_mod_in_w', Option.some_inj]
+              exact calc
+                w'[i % m] = w[i % m] := by exact IsPrefix.getElem w'_pref  i_mod_in_w' -- by prefix
+                _         = w[i] := by exact (w_mod_m i i_in_w i_mod_in_w).symm -- by period of w
+                _         = w[j] := by exact eq -- assumption
+                _         = w[j % m] := by exact w_mod_m j j_in_w j_mod_in_w -- by period of w
+                _         = w'[j % m] := by exact Eq.symm (IsPrefix.getElem w'_pref j_mod_in_w')
+                          -- by prefix
+          _    = u[j%m]  := by exact IsPrefix.getElem u'_pref j_mod_in_u' -- by prefix
+          _    = u[j]    := by exact (u_mod_m j j_in_u j_mod_in_u).symm -- by period of u
+  termination_by u.length
+    decreasing_by
+  exact u_len_decreases
