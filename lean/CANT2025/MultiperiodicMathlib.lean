@@ -6,14 +6,10 @@ import Mathlib.Data.Nat.Lattice
 import Mathlib.Data.Nat.Upto
 import CANT2025.PeriodicityLemma
 
-open List Finset
+open List Finset Nat
 
 variable {P : Finset ℕ}
 variable {α : Type*}
-
-open Nat
-
-namespace List
 
 --###############################
 -- # Data structure
@@ -418,5 +414,3 @@ lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣
         have : FWlength ({p - q, q} : Finset ℕ) = p - q + q - (p - q).gcd q - 1 :=
           FWlength_two_pers (p - q) q dvd' not_dvd'
         rw[this, gcd_stable]; omega
-
-end List
