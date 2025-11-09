@@ -3,29 +3,29 @@ theory Multiperiodic
 
 begin
 
-section \<open>Positive minimum of a list\<close>
+section ‹Positive minimum of a list›
 
-fun pos_min :: "nat \<Rightarrow> nat \<Rightarrow> nat"  where 
+fun pos_min :: "nat ⇒ nat ⇒ nat"  where 
   "pos_min a 0 = a"
 | "pos_min 0 (Suc a) = Suc a"
 | "pos_min (Suc a) (Suc b) = min (Suc a) (Suc b)"
 
-lemma pos_min_zero_iff: "pos_min a b = 0 \<longleftrightarrow> a = 0 \<and> b = 0"
+lemma pos_min_zero_iff: "pos_min a b = 0 ⟷ a = 0 ∧ b = 0"
   by (cases b, simp, cases a, simp_all)   
 
-lemma pos_min_or: "pos_min a b = a \<or> pos_min a b = b"
+lemma pos_min_or: "pos_min a b = a ∨ pos_min a b = b"
   by (cases b, simp, cases a, simp, simp, force)
 
-fun pmin :: "nat list \<Rightarrow> nat" where
+fun pmin :: "nat list ⇒ nat" where
   "pmin [] = 0"
 |"pmin (h # t) = pos_min h (pmin t)"
 
-lemma pmin_zero_iff: "pmin P = 0 \<longleftrightarrow> (\<forall> x \<in> set P. x = 0)"
+lemma pmin_zero_iff: "pmin P = 0 ⟷ (∀ x ∈ set P. x = 0)"
   by (rule, induct P,simp_all add: pos_min_zero_iff) (induct P, auto)
 
-lemma pmin_zero_iff_alt: "pmin P = 0 \<longleftrightarrow> (\<forall> x \<in> set P. x = 0)"
+lemma pmin_zero_iff_alt: "pmin P = 0 ⟷ (∀ x ∈ set P. x = 0)"
 proof 
-  show "pmin P = 0 \<Longrightarrow> \<forall>x\<in>set P. x = 0"
+  show "pmin P = 0 ⟹ ∀x∈set P. x = 0"
   proof (induct P)
     case Nil
     then show ?case 
@@ -35,7 +35,7 @@ proof
     then show ?case
       using pos_min_zero_iff by fastforce 
   qed
-  show " \<forall>x\<in>set P. x = 0 \<Longrightarrow> pmin P = 0 "   
+  show " ∀x∈set P. x = 0 ⟹ pmin P = 0 "   
   proof (induct P)   
     case Nil
     then show ?case 
@@ -47,87 +47,87 @@ proof
   qed
 qed
 
-theorem ppos_min: assumes "p \<noteq> 0" "p \<in> (set P)" 
-  shows "pmin P \<le> p"
+theorem ppos_min: assumes "p ≠ 0" "p ∈ (set P)" 
+  shows "pmin P ≤ p"
   using assms
 proof (induction P, force)
   case (Cons a P)
   show ?case 
-  proof (rule disjE[OF set_ConsD[OF \<open>p \<in> set (a#P)\<close>]])
+  proof (rule disjE[OF set_ConsD[OF ‹p ∈ set (a#P)›]])
     assume "p = a"
-    show "pmin (a # P) \<le> p"
-      unfolding pmin.simps \<open>p = a\<close> 
-      by (cases "pmin P", simp, cases a, use  \<open>p \<noteq> 0\<close> \<open>p = a\<close> in blast) auto 
+    show "pmin (a # P) ≤ p"
+      unfolding pmin.simps ‹p = a› 
+      by (cases "pmin P", simp, cases a, use  ‹p ≠ 0› ‹p = a› in blast) auto 
   next
-    assume "p \<in> set P"
-    show "pmin (a # P) \<le> p"
+    assume "p ∈ set P"
+    show "pmin (a # P) ≤ p"
       unfolding pmin.simps
       by (rule pos_min.cases[of "(a,pmin P)"]) 
-        (use Cons.IH \<open>p \<noteq> 0\<close> \<open>p \<in> set P\<close> pmin_zero_iff in simp_all)
+        (use Cons.IH ‹p ≠ 0› ‹p ∈ set P› pmin_zero_iff in simp_all)
   qed
 qed
 
-lemma pmin_mem: "pmin P \<noteq> 0 \<Longrightarrow> pmin P \<in> set  P"
+lemma pmin_mem: "pmin P ≠ 0 ⟹ pmin P ∈ set  P"
 proof (induction P, force)
   case (Cons a P)
   show ?case 
   proof (cases rule: disjE[OF pos_min_or], force)
     assume c: "pos_min a (pmin P) = pmin P"
-    hence "pmin P \<noteq> 0"
+    hence "pmin P ≠ 0"
       using Cons.prems pmin.simps(2)[of a P] by force
     from Cons.IH[OF this]
-    show "pmin (a#P) \<in> set (a # P)"
+    show "pmin (a#P) ∈ set (a # P)"
       using c by simp
   qed
 qed
 
-lemma pmin_mem_emp:  "P \<noteq> [] \<Longrightarrow> pmin P \<in> set  P"
+lemma pmin_mem_emp:  "P ≠ [] ⟹ pmin P ∈ set  P"
   using pmin_mem pmin_zero_iff hd_in_set by metis 
 
-lemma gcd_zero_iff: "Gcd (set P) = 0 \<longleftrightarrow> pmin P = 0"
+lemma gcd_zero_iff: "Gcd (set P) = 0 ⟷ pmin P = 0"
   unfolding pmin_zero_iff Gcd_0_iff by blast
 
-section \<open>Reduced periods\<close>
+section ‹Reduced periods›
 
-definition reduced :: "nat list \<Rightarrow> nat list" where
-  "reduced P  \<equiv> map (\<lambda> x. (if x = pmin P then x else x - pmin P)) P"
+definition reduced :: "nat list ⇒ nat list" where
+  "reduced P  ≡ map (λ x. (if x = pmin P then x else x - pmin P)) P"
 
-lemma pos_min_reduced_mem: assumes "pmin P \<noteq> 0" 
-  shows "pmin P \<in> set (reduced P)"
+lemma pos_min_reduced_mem: assumes "pmin P ≠ 0" 
+  shows "pmin P ∈ set (reduced P)"
 proof-
-  have "P \<noteq> []"
+  have "P ≠ []"
     using assms pmin.simps(1) by blast
   show ?thesis
-    using assms pmin_mem[OF \<open>pmin P \<noteq> 0\<close>] 
+    using assms pmin_mem[OF ‹pmin P ≠ 0›] 
     unfolding reduced_def Let_def 
     by simp
 qed
 
 
-lemma reduced_memE: assumes "P \<noteq> []" "k \<in> set(reduced P)"
-  obtains "k = pmin P" | "k + pmin P \<in> set P"
-proof (cases "k = pmin P \<or> k  = 0", use pmin_mem_emp[OF \<open>P \<noteq> []\<close>] in  force)
-  assume a: "\<not> (k = pmin P \<or> k = 0)"
-  then obtain n where "n \<in> set P" "k = n - pmin P"
+lemma reduced_memE: assumes "P ≠ []" "k ∈ set(reduced P)"
+  obtains "k = pmin P" | "k + pmin P ∈ set P"
+proof (cases "k = pmin P ∨ k  = 0", use pmin_mem_emp[OF ‹P ≠ []›] in  force)
+  assume a: "¬ (k = pmin P ∨ k = 0)"
+  then obtain n where "n ∈ set P" "k = n - pmin P"
     using assms unfolding reduced_def by auto
   then show thesis
-    using a that unfolding \<open>k = n - pmin P\<close> by simp
+    using a that unfolding ‹k = n - pmin P› by simp
 qed     
 
-lemma pos_mem_reduced:  assumes "x \<in> set P" "x \<noteq> 0" "x \<noteq> pmin P"
-  shows "x - pmin P \<in> set (reduced P)" "x -pmin P \<noteq> 0"
-  unfolding reduced_def using ppos_min[OF \<open>x \<noteq> 0\<close> \<open>x \<in> set P\<close>] assms by fastforce+ 
+lemma pos_mem_reduced:  assumes "x ∈ set P" "x ≠ 0" "x ≠ pmin P"
+  shows "x - pmin P ∈ set (reduced P)" "x -pmin P ≠ 0"
+  unfolding reduced_def using ppos_min[OF ‹x ≠ 0› ‹x ∈ set P›] assms by fastforce+ 
 
 lemma Gcd_remove0: "Gcd M = Gcd (M - {0 :: 'a :: semiring_Gcd})" 
 proof-
-  have "(\<forall> m \<in> M. b dvd m) \<longleftrightarrow> (\<forall> m \<in> (M - {0}). b dvd m)" for b
+  have "(∀ m ∈ M. b dvd m) ⟷ (∀ m ∈ (M - {0}). b dvd m)" for b
     by blast
   thus ?thesis
     unfolding Gcd_Lcm by force
 qed   
 
-theorem pos_monotone_list: assumes all: "\<forall> x \<in> set P. x = 0 \<or> x = n"
-  shows "pmin P = Gcd (set P) \<and> (Gcd (set P) = 0 \<or> Gcd (set P) = n)" 
+theorem pos_monotone_list: assumes all: "∀ x ∈ set P. x = 0 ∨ x = n"
+  shows "pmin P = Gcd (set P) ∧ (Gcd (set P) = 0 ∨ Gcd (set P) = n)" 
   using assms
 proof (induction P)
   case Nil
@@ -136,12 +136,12 @@ next
   case (Cons a P)
   show ?case 
   proof
-    have "\<forall>x\<in>set P. x = 0 \<or> x = n" and a_or: "a = 0 \<or> a = n"
+    have "∀x∈set P. x = 0 ∨ x = n" and a_or: "a = 0 ∨ a = n"
       by (simp_all add: Cons.prems)
     from Cons.IH[OF this(1)] 
-    have IH1: "pmin P = Gcd (set P)" and IH2: "Gcd (set P) = 0 \<or> Gcd (set P) = n"
+    have IH1: "pmin P = Gcd (set P)" and IH2: "Gcd (set P) = 0 ∨ Gcd (set P) = n"
       by blast+
-    show "Gcd (set (a # P)) = 0 \<or> Gcd (set (a # P)) = n"
+    show "Gcd (set (a # P)) = 0 ∨ Gcd (set (a # P)) = n"
       unfolding set_simps(2) Gcd_insert using a_or IH2 by fastforce 
     show"pmin (a # P) = Gcd (set (a # P))"
       unfolding pmin.simps(2) Gcd_insert set_simps(2) 
@@ -157,11 +157,11 @@ next
         proof (rule disjE[OF IH2])
           assume "Gcd (set P) = 0" 
           show ?thesis 
-            unfolding IH1 \<open>Gcd (set P) = 0\<close> \<open>a = n\<close> by simp
+            unfolding IH1 ‹Gcd (set P) = 0› ‹a = n› by simp
         next 
           assume "Gcd (set P) = n" 
           show ?thesis 
-            unfolding IH1 \<open>Gcd (set P) = n\<close> \<open>a = n\<close>
+            unfolding IH1 ‹Gcd (set P) = n› ‹a = n›
             using pos_min_or by auto
         qed
       qed
@@ -170,61 +170,61 @@ next
 qed
 
 lemma subtract_list_sum_le:
-  assumes "m \<noteq> (0 :: nat)"
-  shows "sum_list (map (\<lambda> x. if x = m then x else x - m) P) \<le> sum_list P"
+  assumes "m ≠ (0 :: nat)"
+  shows "sum_list (map (λ x. if x = m then x else x - m) P) ≤ sum_list P"
   by (induct P) force+
 
 lemma subtract_list_sum_less:
-  assumes "m \<noteq> (0 :: nat)" and notall: "\<not> (\<forall> x \<in> set P. x = 0 \<or> x = m)"
-  shows "sum_list (map (\<lambda> x. if x = m then x else x - m) P) < sum_list P"
+  assumes "m ≠ (0 :: nat)" and notall: "¬ (∀ x ∈ set P. x = 0 ∨ x = m)"
+  shows "sum_list (map (λ x. if x = m then x else x - m) P) < sum_list P"
   using assms
 proof(induction P, force)
   case (Cons a P)
   show ?case
-  proof (cases "a = 0 \<or> a = m")
-    assume "a = 0 \<or> a = m"
-    hence prem: "\<not> (\<forall>x\<in>set P. x = 0 \<or> x = m)"
+  proof (cases "a = 0 ∨ a = m")
+    assume "a = 0 ∨ a = m"
+    hence prem: "¬ (∀x∈set P. x = 0 ∨ x = m)"
       using Cons.prems(2) by simp
     show ?case
       unfolding sum_list.Cons list.map(2)       
       by (rule add_le_less_mono[OF _ Cons.IH[OF Cons.prems(1) prem]]) (simp add: prem) 
   next
-    assume "\<not> (a = 0 \<or> a = m)"
+    assume "¬ (a = 0 ∨ a = m)"
     hence "(if a = m then a else a - m) < a"
-      using \<open>m \<noteq> 0\<close> by simp
+      using ‹m ≠ 0› by simp
     thus ?case
       unfolding sum_list.Cons list.map(2)  using Cons.IH[OF Cons.prems(1)] 
-      using subtract_list_sum_le[OF \<open>m \<noteq> 0\<close>, of P] by force
+      using subtract_list_sum_le[OF ‹m ≠ 0›, of P] by force
   qed
 qed
 
-lemma reduced_decrease: assumes not_gcd: "pmin P \<noteq> Gcd (set P)"
+lemma reduced_decrease: assumes not_gcd: "pmin P ≠ Gcd (set P)"
   shows "sum_list (reduced P) < sum_list P"
 proof-
-  have pos: "pmin P \<noteq> 0"
+  have pos: "pmin P ≠ 0"
   proof
     assume "pmin P = 0" 
-    hence "x = 0" if "x \<in> set P" for x
+    hence "x = 0" if "x ∈ set P" for x
       by (simp add: pmin_zero_iff that)
     thus False
       using not_gcd pos_monotone_list by auto
   qed
-  have monotone: "\<not> (\<forall> x \<in> set P. x = 0 \<or> x = n)" for n
+  have monotone: "¬ (∀ x ∈ set P. x = 0 ∨ x = n)" for n
     using not_gcd pos_monotone_list by force
   show "sum_list (reduced P) < sum_list P"
     unfolding reduced_def Let_def
     by (simp add: monotone pos subtract_list_sum_less)
 qed
 
-lemma reduced_triv_iff: "pmin P = 0 \<longleftrightarrow> pmin (reduced P) = 0"
+lemma reduced_triv_iff: "pmin P = 0 ⟷ pmin (reduced P) = 0"
 proof  
   assume "pmin P = 0" 
   then show  "pmin (reduced P) = 0"
     unfolding pmin_zero_iff reduced_def
-    using \<open>pmin P = 0\<close> by force 
+    using ‹pmin P = 0› by force 
 next
   assume "pmin (reduced P) = 0"
-  then have all_zero: "(if a = pmin P then a else a - pmin P) = 0" if "a \<in> (set P)" for a 
+  then have all_zero: "(if a = pmin P then a else a - pmin P) = 0" if "a ∈ (set P)" for a 
     using that unfolding pmin_zero_iff reduced_def
       Let_def set_map by blast
   show  "pmin P = 0"
@@ -233,55 +233,55 @@ qed
 
 lemma reduce_list_Gcd: "Gcd (set (reduced P)) = Gcd (set P)"
 proof-
-  have  "(\<forall>x \<in> set (reduced P). b dvd x) \<longleftrightarrow> (\<forall>x \<in> set P. b dvd x)"  for b
+  have  "(∀x ∈ set (reduced P). b dvd x) ⟷ (∀x ∈ set P. b dvd x)"  for b
     unfolding Ball_def 
   proof
-    assume all: "\<forall>x. x \<in> set (reduced P) \<longrightarrow> b dvd x"
-    show "\<forall>x. x \<in> set P \<longrightarrow> b dvd x"
+    assume all: "∀x. x ∈ set (reduced P) ⟶ b dvd x"
+    show "∀x. x ∈ set P ⟶ b dvd x"
     proof (rule, rule)
-      fix x assume "x \<in> set P"
+      fix x assume "x ∈ set P"
       show "b dvd x"
       proof (cases "x = 0", simp, cases "x = pmin P")
-        assume "x \<noteq> 0" "x = pmin P"
-        hence "x \<in> set (reduced P) - {0}"
-          using \<open>x \<noteq> 0\<close> pos_min_reduced_mem by auto 
+        assume "x ≠ 0" "x = pmin P"
+        hence "x ∈ set (reduced P) - {0}"
+          using ‹x ≠ 0› pos_min_reduced_mem by auto 
         thus "b dvd x"
           using all by blast
       next
-        assume "x \<noteq> 0" "x \<noteq> pmin P"
-        with ppos_min[OF \<open>x \<noteq> 0\<close> \<open>x \<in> set P\<close>]
-        have "x - pmin P \<in> set (reduced P) - {0}"
-          using pos_mem_reduced[OF \<open>x \<in> set P\<close> \<open>x \<noteq> 0\<close>] 
-          unfolding reduced_def using \<open>x \<in> set P\<close> by blast
+        assume "x ≠ 0" "x ≠ pmin P"
+        with ppos_min[OF ‹x ≠ 0› ‹x ∈ set P›]
+        have "x - pmin P ∈ set (reduced P) - {0}"
+          using pos_mem_reduced[OF ‹x ∈ set P› ‹x ≠ 0›] 
+          unfolding reduced_def using ‹x ∈ set P› by blast
         hence "b dvd x - pmin P"
           using all by blast
         have "b dvd pmin P"
           using all pos_min_reduced_mem[of P] gcd_nat.extremum[of b] 
           by (cases "pmin P = 0") simp_all
         thus "b dvd x"
-          using \<open>b dvd x - pmin P\<close> \<open>pmin P \<le> x\<close> dvd_diffD by blast  
+          using ‹b dvd x - pmin P› ‹pmin P ≤ x› dvd_diffD by blast  
       qed
     qed
   next
-    assume all: "\<forall>x. x \<in> set P \<longrightarrow> b dvd x"
-    show "\<forall>x. x \<in> set (reduced P) \<longrightarrow> b dvd x"
+    assume all: "∀x. x ∈ set P ⟶ b dvd x"
+    show "∀x. x ∈ set (reduced P) ⟶ b dvd x"
     proof (cases "P = []", simp add: reduced_def, rule, rule) 
-      fix x assume "P \<noteq> []" and a: "x \<in> set (reduced P)"
+      fix x assume "P ≠ []" and a: "x ∈ set (reduced P)"
       show "b dvd x"
-      proof (cases "x = 0", simp, rule reduced_memE[OF \<open>P \<noteq> []\<close> a])
-        assume "x \<noteq> 0"  "x = pmin P"
-        hence "x \<in> set P"
-          using \<open>x \<noteq> 0\<close> pmin.simps(1) pmin_mem by metis  
+      proof (cases "x = 0", simp, rule reduced_memE[OF ‹P ≠ []› a])
+        assume "x ≠ 0"  "x = pmin P"
+        hence "x ∈ set P"
+          using ‹x ≠ 0› pmin.simps(1) pmin_mem by metis  
         thus "b dvd x"
           using all by blast
       next
-        assume "x + pmin P \<in> set P"
-        hence "b dvd x + pmin P" "P \<noteq> []"
+        assume "x + pmin P ∈ set P"
+        hence "b dvd x + pmin P" "P ≠ []"
           using all by fastforce+
         have "b dvd pmin P"
           by (cases "pmin P = 0", force) (use all pmin_mem in simp)
         thus "b dvd x"
-          using \<open>b dvd x + pmin P\<close>
+          using ‹b dvd x + pmin P›
           by (simp add: dvd_add_left_iff)   
       qed
     qed
@@ -290,80 +290,80 @@ proof-
     unfolding  Gcd_Lcm by presburger
 qed
 
-section \<open>Prepend\<close>
+section ‹Prepend›
 
-definition takelen :: "nat \<Rightarrow> nat list \<Rightarrow> nat list" where 
-  "takelen n w \<equiv> take n (w \<cdot> [\<^bold>|w\<^bold>|..<n])"
+definition takelen :: "nat ⇒ nat list ⇒ nat list" where 
+  "takelen n w ≡ take n (w ⋅ [❙|w❙|..<n])"
 
-lemma takelen_len[simp]: "\<^bold>|takelen n w\<^bold>| = n"
+lemma takelen_len[simp]: "❙|takelen n w❙| = n"
   by (simp add: takelen_def)
 
-lemma takelen_short: "\<^bold>|w\<^bold>| \<le> n \<Longrightarrow> takelen n w = w \<cdot> [\<^bold>|w\<^bold>|..<n]"
+lemma takelen_short: "❙|w❙| ≤ n ⟹ takelen n w = w ⋅ [❙|w❙|..<n]"
   by (simp add: takelen_def) 
 
-lemma interval_sing:  "n \<noteq> 0 \<Longrightarrow> [n-1..<n] = [n-1]"
+lemma interval_sing:  "n ≠ 0 ⟹ [n-1..<n] = [n-1]"
   using upt_Suc_append[of "n-1" "n-1"] by simp
 
 lemmas takelen_long[simp] = short_take_append
 
-definition prepend :: "nat \<Rightarrow> nat list \<Rightarrow> nat list" where
-  "prepend n w = takelen n w \<cdot> w"
+definition prepend :: "nat ⇒ nat list ⇒ nat list" where
+  "prepend n w = takelen n w ⋅ w"
 
-lemma prepend_len[simp]: "\<^bold>|prepend n w\<^bold>| = n + \<^bold>|w\<^bold>|"
+lemma prepend_len[simp]: "❙|prepend n w❙| = n + ❙|w❙|"
   unfolding prepend_def by simp
 
-lemma takelen_take_add: "takelen m w \<cdot> take k w = take (m + k) (prepend m w)"
-  unfolding take_add prepend_def using refl[of "takelen m w \<cdot> w", unfolded append_eq_conv_conj]  unfolding takelen_len[of m w]  by argo
+lemma takelen_take_add: "takelen m w ⋅ take k w = take (m + k) (prepend m w)"
+  unfolding take_add prepend_def using refl[of "takelen m w ⋅ w", unfolded append_eq_conv_conj]  unfolding takelen_len[of m w]  by argo
 
-section \<open>Inductive properties of periods\<close>
+section ‹Inductive properties of periods›
 
 lemma per_lemma_step:
   fixes u v w :: "'a list"
-  defines "w' \<equiv> u \<cdot> w" and "v' \<equiv> u \<cdot> v"
-  shows "w' \<le>p u \<cdot> w' \<and> w' \<le>p v' \<cdot> w' \<longleftrightarrow>  w \<le>p u \<cdot> w \<and> w \<le>p v \<cdot> w"
+  defines "w' ≡ u ⋅ w" and "v' ≡ u ⋅ v"
+  shows "w' ≤p u ⋅ w' ∧ w' ≤p v' ⋅ w' ⟷  w ≤p u ⋅ w ∧ w ≤p v ⋅ w"
 proof
-  assume a1: "w \<le>p u \<cdot> w \<and> w \<le>p v \<cdot> w"
-  show "w' \<le>p u \<cdot> w' \<and> w' \<le>p v' \<cdot> w'"
+  assume a1: "w ≤p u ⋅ w ∧ w ≤p v ⋅ w"
+  show "w' ≤p u ⋅ w' ∧ w' ≤p v' ⋅ w'"
     unfolding w'_def v'_def
   proof
-    show "u \<cdot> w \<le>p u \<cdot> u \<cdot> w"
+    show "u ⋅ w ≤p u ⋅ u ⋅ w"
       unfolding pref_cancel_conv using a1 by blast
-    show "u \<cdot> w \<le>p (u \<cdot> v) \<cdot> u \<cdot> w"
+    show "u ⋅ w ≤p (u ⋅ v) ⋅ u ⋅ w"
       unfolding pref_cancel_conv 
-      using a1 pref_prolong[of w v w "u \<cdot> w"] by force 
+      using a1 pref_prolong[of w v w "u ⋅ w"] by force 
   qed 
 next
-  assume a2: "w' \<le>p u \<cdot> w' \<and> w' \<le>p v' \<cdot> w'"
-  hence "w \<le>p u \<cdot> w" "w \<le>p v \<cdot> w'"
+  assume a2: "w' ≤p u ⋅ w' ∧ w' ≤p v' ⋅ w'"
+  hence "w ≤p u ⋅ w" "w ≤p v ⋅ w'"
     unfolding w'_def v'_def
     by force+
-  then show "w \<le>p u \<cdot> w \<and> w \<le>p v \<cdot> w"
+  then show "w ≤p u ⋅ w ∧ w ≤p v ⋅ w"
     unfolding w'_def
     using pref_prod_pref by blast
 qed
 
 lemma periods_drop:
   assumes 
-    pers: "period (u \<cdot> w) \<^bold>|u\<^bold>|" "period (u \<cdot> w) (\<^bold>|u\<^bold>| + k)"
+    pers: "period (u ⋅ w) ❙|u❙|" "period (u ⋅ w) (❙|u❙| + k)"
   shows "period w k"
   unfolding period_def
 proof (rule iffD1[OF per_lemma_step conjI, THEN conjunct2])
-  show "u \<cdot> w \<le>p u \<cdot> u \<cdot> w"
+  show "u ⋅ w ≤p u ⋅ u ⋅ w"
     using pers(1)[unfolded period_def] by simp
-  show "u \<cdot> w \<le>p (u \<cdot> take k w) \<cdot> u \<cdot> w"
+  show "u ⋅ w ≤p (u ⋅ take k w) ⋅ u ⋅ w"
     using pers(2)[unfolded period_def take_add] by auto
 qed  
 
 lemma period_prepend:  
   assumes  "period w m" 
   shows "period (prepend m w) m"
-  by (rule disjE[OF linear, of m "\<^bold>|w\<^bold>|"]) (use assms prepend_def takelen_def in simp_all)
+  by (rule disjE[OF linear, of m "❙|w❙|"]) (use assms prepend_def takelen_def in simp_all)
 
 lemma periods_prepend:  
   assumes  pers: "period w m" "period w k"
   shows "period (prepend m w) (m + k)"
 proof-
-  have "w \<le>p takelen m w \<cdot>  w"
+  have "w ≤p takelen m w ⋅  w"
     using period_prepend[OF pers(1)] unfolding prepend_def by simp
   then show ?thesis
     unfolding period_def takelen_take_add[symmetric] unfolding prepend_def 
@@ -372,8 +372,8 @@ proof-
 qed
 
 lemma periods_reduce_periods: 
-  assumes pers: "\<forall> p \<in> set P. period w p" and "pmin P < \<^bold>|w\<^bold>|"
-  shows "\<forall> q \<in> set (reduced P). period (drop (pmin P) w) q" (is "\<forall> q \<in> set ?Q. period ?w q")
+  assumes pers: "∀ p ∈ set P. period w p" and "pmin P < ❙|w❙|"
+  shows "∀ q ∈ set (reduced P). period (drop (pmin P) w) q" (is "∀ q ∈ set ?Q. period ?w q")
 proof (cases "pmin P = 0")
   assume "pmin P = 0"
   hence "pmin ?Q = 0"
@@ -382,30 +382,30 @@ proof (cases "pmin P = 0")
     unfolding pmin_zero_iff by fastforce
 next
   let ?m = "pmin P"
-  assume "?m \<noteq> 0"
-  hence "P \<noteq> []"
+  assume "?m ≠ 0"
+  hence "P ≠ []"
     by auto 
-  have "pmin P \<in> set P"
+  have "pmin P ∈ set P"
     by (rule pmin_mem, fact)
   hence per1: "period w ?m"
-    using \<open>?m \<noteq> 0\<close> pers \<open>P \<noteq> []\<close> by blast
-  show "\<forall>q\<in>set ?Q. period (drop (pmin P) w) q"
+    using ‹?m ≠ 0› pers ‹P ≠ []› by blast
+  show "∀q∈set ?Q. period (drop (pmin P) w) q"
   proof
-    fix q assume "q \<in> set ?Q"
+    fix q assume "q ∈ set ?Q"
     show "period ?w q"
-    proof (rule reduced_memE[OF \<open>P \<noteq> []\<close> \<open>q \<in> set ?Q\<close>])
+    proof (rule reduced_memE[OF ‹P ≠ []› ‹q ∈ set ?Q›])
       assume "q = pmin P"
       show ?thesis
-        unfolding \<open>q = pmin P \<close>
+        unfolding ‹q = pmin P ›
         using per1 period_fac_period' by blast
     next
-      assume "q + ?m \<in> set P"
-      have split_w: "(take ?m w) \<cdot> (drop ?m w) = w"
+      assume "q + ?m ∈ set P"
+      have split_w: "(take ?m w) ⋅ (drop ?m w) = w"
         by simp
-      have len: "\<^bold>|take ?m w\<^bold>| = ?m" and "drop ?m w \<noteq> \<epsilon>"
+      have len: "❙|take ?m w❙| = ?m" and "drop ?m w ≠ ε"
         using assms(2) by simp_all 
       have per2: "period w (?m + q)"
-        unfolding add.commute[of _ q] len using pers \<open>q + ?m \<in> set P\<close> by force
+        unfolding add.commute[of _ q] len using pers ‹q + ?m ∈ set P› by force
       show ?thesis
         using periods_drop[of "take ?m w" "drop ?m w" q] per1 per2
         unfolding split_w len.   
@@ -414,148 +414,148 @@ next
 qed
 
 lemma periods_prepend_periods:
-  assumes "\<forall> q \<in> set (reduced P). period w q" (is "\<forall> q \<in> set ?Q. period w q") 
-  shows "\<forall> p \<in> set P. period (prepend (pmin P) w) p" (is "\<forall> p \<in> set P. period ?w p")
+  assumes "∀ q ∈ set (reduced P). period w q" (is "∀ q ∈ set ?Q. period w q") 
+  shows "∀ p ∈ set P. period (prepend (pmin P) w) p" (is "∀ p ∈ set P. period ?w p")
 proof (cases "pmin P = 0")
   let ?m = "pmin P"
-  assume "?m \<noteq> 0"
+  assume "?m ≠ 0"
   with pos_min_reduced_mem[OF this]
   have per1: "period w ?m"
     using assms(1) by force
-  show "\<forall>p \<in> set P. period ?w p"
+  show "∀p ∈ set P. period ?w p"
   proof
-    fix p assume "p \<in> set P"
+    fix p assume "p ∈ set P"
     show "period ?w p"
-    proof (cases "p = ?m \<or> p = 0")
-      assume a: "\<not> (p = ?m \<or> p = 0)"
-      hence split_p: "?m + (p - ?m) = p" and "p - ?m \<noteq> 0"
-        using ppos_min \<open>p \<in> set P\<close> a  \<open>p \<in> set P\<close> a pos_mem_reduced(2) by force+ 
-      have "p - ?m \<in> set ?Q"
-        unfolding reduced_def using a \<open>p \<in> set P\<close> by simp 
+    proof (cases "p = ?m ∨ p = 0")
+      assume a: "¬ (p = ?m ∨ p = 0)"
+      hence split_p: "?m + (p - ?m) = p" and "p - ?m ≠ 0"
+        using ppos_min ‹p ∈ set P› a  ‹p ∈ set P› a pos_mem_reduced(2) by force+ 
+      have "p - ?m ∈ set ?Q"
+        unfolding reduced_def using a ‹p ∈ set P› by simp 
       hence per2: "period w (p - ?m)"
-        using assms \<open>p - ?m \<noteq> 0\<close> by blast
+        using assms ‹p - ?m ≠ 0› by blast
       show ?thesis
         using periods_prepend[OF per1 per2, unfolded split_p].
     next 
-      assume "p = ?m \<or> p = 0" 
+      assume "p = ?m ∨ p = 0" 
       then show "period (prepend ?m w) p"
         using per1 period_prepend zero_period by blast
     qed
   qed
 qed (use pmin_zero_iff in fastforce)
 
-section \<open>Fine-Wilf length\<close>
+section ‹Fine-Wilf length›
 
-function FWlength :: "nat list \<Rightarrow> nat" where
+function FWlength :: "nat list ⇒ nat" where
   "FWlength P =
    (if pmin P = Gcd (set P) then pmin P-1 
     else pmin P + max (pmin P-1) (FWlength (reduced P)))
 "
   by simp_all
 termination
-  by (relation "measure (\<lambda> P. sum_list P)") (simp_all add: reduced_decrease) 
+  by (relation "measure (λ P. sum_list P)") (simp_all add: reduced_decrease) 
 
-lemma FWlength_pos: assumes  "pmin P \<noteq> 0" "Gcd (set P) \<noteq> 1" 
-  shows  "FWlength P \<noteq> 0"
+lemma FWlength_pos: assumes  "pmin P ≠ 0" "Gcd (set P) ≠ 1" 
+  shows  "FWlength P ≠ 0"
 proof (cases "pmin P = Gcd (set P)", use assms in force) 
-  assume "pmin P \<noteq> Gcd (set P)"
+  assume "pmin P ≠ Gcd (set P)"
   hence fw: "FWlength P = pmin P + max (pmin P - 1) (FWlength (reduced P))"
     using FWlength.simps[of P] by argo 
-  thus "FWlength P \<noteq> 0" 
-    using \<open>pmin P \<noteq> 0\<close> unfolding fw by blast
+  thus "FWlength P ≠ 0" 
+    using ‹pmin P ≠ 0› unfolding fw by blast
 qed
 
-section \<open>Fine-Wilf word\<close>
+section ‹Fine-Wilf word›
 
-fun GFW :: "nat list \<Rightarrow> nat \<Rightarrow> nat list"  where 
-  " GFW l k =  
-  (if pmin l  = 0 then []  
+fun SFW :: "nat list ⇒ nat ⇒ nat list"  where 
+  " SFW P k =  
+  (if pmin P  = 0 then []  
       else
-         if k \<le> pmin l  then [0..<k]
-         else  prepend (pmin l) (GFW (reduced l) (k-(pmin l))))"
+         if k ≤ pmin P  then [0..<k]
+         else  prepend (pmin P) (SFW (reduced P) (k-(pmin P))))"
 
-lemma nempI [intro]: "\<^bold>|w\<^bold>| = k \<Longrightarrow> k \<noteq> 0 \<Longrightarrow> w \<noteq> \<epsilon>"
+lemma nempI [intro]: "❙|w❙| = k ⟹ k ≠ 0 ⟹ w ≠ ε"
   by blast
 
-lemma GFW_length:
-  assumes "pmin P \<noteq> 0"
-  shows "\<^bold>|GFW P k\<^bold>| = k"
+lemma SFW_length:
+  assumes "pmin P ≠ 0"
+  shows "❙|SFW P k❙| = k"
   using assms
 proof (induction k arbitrary: P rule: less_induct)
   case (less k)
-  show "\<^bold>|GFW P k\<^bold>| = k"
-    by (cases "k \<le> pmin P")
-      (use GFW.simps[of P k]  prepend_len reduced_triv_iff[of P] less.prems less.IH in force)+  
+  show "❙|SFW P k❙| = k"
+    by (cases "k ≤ pmin P")
+      (use SFW.simps[of P k]  prepend_len reduced_triv_iff[of P] less.prems less.IH in force)+  
 qed
 
-lemma GFW_alphabet: assumes "n \<in> set (GFW l k)"
+lemma SFW_alphabet: assumes "n ∈ set (SFW l k)"
   shows  "n < k"
   using assms
 proof (induction k arbitrary: l n rule: less_induct)
   case (less k)
   then show ?case 
-  proof (cases "pmin l = 0", use empty_iff set_empty GFW.simps in metis) 
-    assume "pmin l \<noteq> 0"
-    fix n assume "n \<in> set (GFW l k)"
+  proof (cases "pmin l = 0", use empty_iff set_empty SFW.simps in metis) 
+    assume "pmin l ≠ 0"
+    fix n assume "n ∈ set (SFW l k)"
     then show "n < k"
-    proof (cases "k \<le> pmin l", simp add: \<open>pmin l \<noteq> 0\<close>) 
-      assume "\<not> k \<le> pmin l"
-      hence gfw: "GFW l k =  prepend (pmin l) (GFW (reduced l) (k - pmin l))"
-        by (simp add: \<open>pmin l \<noteq> 0\<close>)
+    proof (cases "k ≤ pmin l", simp add: ‹pmin l ≠ 0›) 
+      assume "¬ k ≤ pmin l"
+      hence SFW: "SFW l k =  prepend (pmin l) (SFW (reduced l) (k - pmin l))"
+        by (simp add: ‹pmin l ≠ 0›)
       show "n < k"
       proof (cases)
-        assume "n \<in> set (GFW (reduced l) (k - pmin l))"
+        assume "n ∈ set (SFW (reduced l) (k - pmin l))"
         then show "n < k"
-          using less.IH[of "k - pmin l" n "reduced l"] \<open>\<not> k \<le> pmin l\<close> \<open>pmin l \<noteq> 0\<close> by simp 
+          using less.IH[of "k - pmin l" n "reduced l"] ‹¬ k ≤ pmin l› ‹pmin l ≠ 0› by simp 
       next
-        assume case2: "n \<notin> set (GFW (reduced l) (k - pmin l))"
-        hence "n \<in> set (takelen (pmin l) (GFW (reduced l) (k - pmin l)))"
-          using \<open>n \<in> set (GFW l k)\<close>  unfolding gfw prepend_def set_append by blast
+        assume case2: "n ∉ set (SFW (reduced l) (k - pmin l))"
+        hence "n ∈ set (takelen (pmin l) (SFW (reduced l) (k - pmin l)))"
+          using ‹n ∈ set (SFW l k)›  unfolding SFW prepend_def set_append by blast
         from in_set_takeD[OF this[unfolded takelen_def]] 
-        have "n \<in> set [\<^bold>|GFW (reduced l) (k - pmin l)\<^bold>|..<pmin l]"
+        have "n ∈ set [❙|SFW (reduced l) (k - pmin l)❙|..<pmin l]"
           using case2 unfolding set_append by fast  
         then show "n < k"
-          unfolding set_upt atLeastLessThan_iff  using \<open>\<not> k \<le> pmin l\<close> by simp
+          unfolding set_upt atLeastLessThan_iff  using ‹¬ k ≤ pmin l› by simp
       qed
     qed
   qed
 qed
 
-lemma GFW_gap: assumes "k - pmin P \<le> i mod pmin P" "i < k" "pmin P < k"
-  defines "w \<equiv> GFW (reduced P) (k - pmin P)"
-  shows  "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
+lemma SFW_gap: assumes "k - pmin P ≤ i mod pmin P" "i < k" "pmin P < k"
+  defines "w ≡ SFW (reduced P) (k - pmin P)"
+  shows  "SFW P k  = w ⋅ [❙|w❙|..<pmin P] ⋅ w"
 proof-  
   have "0 < pmin P"
     using assms(1,2) linorder_not_less by force
-  have "pmin (reduced P) \<noteq> 0"
-    using \<open>0 < pmin P\<close> reduced_triv_iff by auto
-  have "\<^bold>|w\<^bold>| \<le> pmin P"
+  have "pmin (reduced P) ≠ 0"
+    using ‹0 < pmin P› reduced_triv_iff by auto
+  have "❙|w❙| ≤ pmin P"
     unfolding w_def 
-    using assms(1) GFW_length[OF \<open>pmin (reduced P) \<noteq> 0\<close>, of  "k - pmin P"] mod_le_divisor[OF \<open>0 < pmin P\<close>, of i] by linarith 
-  have "GFW P k =  prepend (pmin P) (GFW (reduced P) (k - pmin P))"
-    using \<open>0 < pmin P\<close> assms(3) by simp
+    using assms(1) SFW_length[OF ‹pmin (reduced P) ≠ 0›, of  "k - pmin P"] mod_le_divisor[OF ‹0 < pmin P›, of i] by linarith 
+  have "SFW P k =  prepend (pmin P) (SFW (reduced P) (k - pmin P))"
+    using ‹0 < pmin P› assms(3) by simp
   then show ?thesis
-    unfolding prepend_def w_def takelen_short[OF \<open>\<^bold>|w\<^bold>| \<le> pmin P\<close>, unfolded w_def] rassoc.
+    unfolding prepend_def w_def takelen_short[OF ‹❙|w❙| ≤ pmin P›, unfolded w_def] rassoc.
 qed
 
-lemma GFW_new_letters: assumes "k - pmin P \<le> i mod pmin P" "i < k" "pmin P < k"
-  defines "w \<equiv> GFW (reduced P) (k - pmin P)"
-  shows "(GFW P k)!i = i" and "i mod (pmin P) = i" and "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
+lemma SFW_new_letters: assumes "k - pmin P ≤ i mod pmin P" "i < k" "pmin P < k"
+  defines "w ≡ SFW (reduced P) (k - pmin P)"
+  shows "(SFW P k)!i = i" and "i mod (pmin P) = i" and "SFW P k  = w ⋅ [❙|w❙|..<pmin P] ⋅ w"
 proof-
   let   ?m = "pmin P"
   have "0 < ?m"
     using assms(1,2) linorder_not_less by force
-  have "pmin (reduced P) \<noteq> 0"
-    using \<open>0 < ?m\<close> reduced_triv_iff by auto
+  have "pmin (reduced P) ≠ 0"
+    using ‹0 < ?m› reduced_triv_iff by auto
 
-  have "\<^bold>|w\<^bold>| \<le> ?m"
+  have "❙|w❙| ≤ ?m"
     unfolding w_def
-    using assms(1) GFW_length[OF \<open>pmin (reduced P) \<noteq> 0\<close>, of  "k - ?m"] mod_le_divisor[OF \<open>0 < ?m\<close>, of i] by linarith 
+    using assms(1) SFW_length[OF ‹pmin (reduced P) ≠ 0›, of  "k - ?m"] mod_le_divisor[OF ‹0 < ?m›, of i] by linarith 
 
-  have "GFW P k =  prepend (pmin P) (GFW (reduced P) (k - pmin P))"
-    using \<open>0 < pmin P\<close> assms(3) by simp
-  then show GFW_gap: "GFW P k  = w \<cdot> [\<^bold>|w\<^bold>|..<pmin P] \<cdot> w"
-    unfolding prepend_def w_def takelen_short[OF \<open>\<^bold>|w\<^bold>| \<le> pmin P\<close>, unfolded w_def] rassoc.
+  have "SFW P k =  prepend (pmin P) (SFW (reduced P) (k - pmin P))"
+    using ‹0 < pmin P› assms(3) by simp
+  then show SFW_gap: "SFW P k  = w ⋅ [❙|w❙|..<pmin P] ⋅ w"
+    unfolding prepend_def w_def takelen_short[OF ‹❙|w❙| ≤ pmin P›, unfolded w_def] rassoc.
 
   have "i < ?m"
   proof-
@@ -563,91 +563,90 @@ proof-
       using assms unfolding  le_diff_conv by force 
     hence "i div ?m = 0"
       unfolding add_less_cancel_left[of "i mod ?m" "i div ?m*?m" ?m, unfolded mod_div_mult_eq[of i ?m]]
-      using \<open>0 < ?m\<close> by simp 
+      using ‹0 < ?m› by simp 
     then show "i < ?m"
-      using \<open>0 < ?m\<close> div_eq_0_iff by simp_all
+      using ‹0 < ?m› div_eq_0_iff by simp_all
   qed
   then show "i mod ?m = i"
     by simp
-  show "(GFW P k)!i = i"
+  show "(SFW P k)!i = i"
   proof-
-    have "\<^bold>|w\<^bold>| \<le> i"
-      unfolding w_def using GFW_length \<open>i mod pmin P = i\<close> assms(1) by auto
-    have "i < \<^bold>|w \<cdot> [\<^bold>|w\<^bold>|..<pmin P]\<^bold>|"
-      by (simp add: \<open>\<^bold>|w\<^bold>| \<le> pmin P\<close> \<open>i < pmin P\<close>)
-    from nth_append_left[of _ "w \<cdot> [\<^bold>|w\<^bold>|..<?m]" w, unfolded rassoc, folded GFW_gap, OF this]
-    have "(GFW P k)!i = (w \<cdot> [\<^bold>|w\<^bold>|..<?m])!i".
-    hence upt: "(GFW P k)!i =  [\<^bold>|w\<^bold>|..<?m]!(i - \<^bold>|w\<^bold>|)"
-      using nth_append_right[OF \<open>\<^bold>|w\<^bold>| \<le> i\<close>] by presburger
+    have "❙|w❙| ≤ i"
+      unfolding w_def using SFW_length ‹i mod pmin P = i› assms(1) by auto
+    have "i < ❙|w ⋅ [❙|w❙|..<pmin P]❙|"
+      by (simp add: ‹❙|w❙| ≤ pmin P› ‹i < pmin P›)
+    from nth_append_left[of _ "w ⋅ [❙|w❙|..<?m]" w, unfolded rassoc, folded SFW_gap, OF this]
+    have "(SFW P k)!i = (w ⋅ [❙|w❙|..<?m])!i".
+    hence upt: "(SFW P k)!i =  [❙|w❙|..<?m]!(i - ❙|w❙|)"
+      using nth_append_right[OF ‹❙|w❙| ≤ i›] by presburger
     thus ?thesis 
-      using \<open>i < ?m\<close>  nth_upt[of "\<^bold>|w\<^bold>|" "i - \<^bold>|w\<^bold>|" ?m, folded upt] 
-      unfolding add_diff_inverse[unfolded not_less, OF \<open>\<^bold>|w\<^bold>| \<le> i\<close>] by blast
+      using ‹i < ?m›  nth_upt[of "❙|w❙|" "i - ❙|w❙|" ?m, folded upt] 
+      unfolding add_diff_inverse[unfolded not_less, OF ‹❙|w❙| ≤ i›] by blast
   qed
 qed
 
-theorem GFW_all_periods: assumes "p \<in> set P"
-  shows "period (GFW P k) p"
-proof (cases "p = 0 \<or> k = 0", fastforce) 
-  assume "\<not> (p = 0 \<or> k = 0)" 
+theorem SFW_all_periods: assumes "p ∈ set P"
+  shows "period (SFW P k) p"
+proof (cases "p = 0 ∨ k = 0", fastforce) 
+  assume "¬ (p = 0 ∨ k = 0)" 
   with assms
-  show "period (GFW P k) p"
+  show "period (SFW P k) p"
   proof (induction k arbitrary: P p rule: less_induct)
     case (less k)
     let ?m = "pmin P" and
       ?Q = "reduced P"
-    have "p \<noteq> 0" "k \<noteq> 0" "?m \<noteq> 0" 
-      using  \<open>p \<in> set P\<close> \<open>\<not> (p = 0 \<or> k = 0)\<close> pmin_zero_iff by auto 
+    have "p ≠ 0" "k ≠ 0" "?m ≠ 0" 
+      using  ‹p ∈ set P› ‹¬ (p = 0 ∨ k = 0)› pmin_zero_iff by auto 
     show ?case
     proof (cases)
-      assume "k \<le> pmin P"
-      show "period (GFW P k) p"
-        using all_long_pers[of "GFW P k" p]
-          le_trans[OF  \<open>k \<le> pmin P\<close> ppos_min[OF \<open>p \<noteq> 0\<close> \<open>p \<in> set P\<close>]]
-        unfolding  GFW_length[OF \<open>?m \<noteq> 0\<close>] by blast 
+      assume "k ≤ pmin P"
+      show "period (SFW P k) p"
+        using all_long_pers[of "SFW P k" p]
+          le_trans[OF  ‹k ≤ pmin P› ppos_min[OF ‹p ≠ 0› ‹p ∈ set P›]]
+        unfolding  SFW_length[OF ‹?m ≠ 0›] by blast 
     next
-      assume "\<not> k \<le> pmin P"
-      hence "k - pmin P < k" "k - pmin P \<noteq> 0"
-        using \<open>?m \<noteq> 0\<close> \<open>p \<noteq> 0\<close> by force+
-      have reduced_pers: "\<forall>q\<in>set (reduced P). period (GFW (reduced P) (k - pmin P)) q"
-        using \<open>k - pmin P \<noteq> 0\<close> less.IH[OF \<open>k - pmin P < k\<close>]  zero_period by metis
-      have "prepend (pmin P) (GFW (reduced P) (k - pmin P)) = GFW P k"
-        unfolding GFW.simps[of P k] if_not_P[OF \<open>?m \<noteq> 0\<close>] if_not_P[OF \<open>\<not> k \<le> ?m\<close>]..
+      assume "¬ k ≤ pmin P"
+      hence "k - pmin P < k" "k - pmin P ≠ 0"
+        using ‹?m ≠ 0› ‹p ≠ 0› by force+
+      have reduced_pers: "∀q∈set (reduced P). period (SFW (reduced P) (k - pmin P)) q"
+        using ‹k - pmin P ≠ 0› less.IH[OF ‹k - pmin P < k›]  zero_period by metis
+      have "prepend (pmin P) (SFW (reduced P) (k - pmin P)) = SFW P k"
+        unfolding SFW.simps[of P k] if_not_P[OF ‹?m ≠ 0›] if_not_P[OF ‹¬ k ≤ ?m›]..
       then show ?thesis
-        using periods_prepend_periods[OF reduced_pers] \<open>p \<in> set P\<close> by metis
+        using periods_prepend_periods[OF reduced_pers] ‹p ∈ set P› by metis
     qed
   qed
 qed
 
-lemma GFW_prefix: assumes "pmin P \<noteq> 0" "pmin P < k" 
-  shows "GFW (reduced P) (k - pmin P) <p GFW P k"
+lemma SFW_prefix: assumes "pmin P ≠ 0" "pmin P < k" 
+  shows "SFW (reduced P) (k - pmin P) <p SFW P k"
 proof-
-  have "GFW P k = prepend (pmin P) (GFW (reduced P) (k - pmin P))"
+  have "SFW P k = prepend (pmin P) (SFW (reduced P) (k - pmin P))"
     using assms by simp
-  hence drop: "GFW (reduced P) (k - pmin P) = drop (pmin P) (GFW P k)"
+  hence drop: "SFW (reduced P) (k - pmin P) = drop (pmin P) (SFW P k)"
     unfolding prepend_def using takelen_len drop_pref by metis
-  have "GFW P k \<noteq> \<epsilon>"
-    using GFW_length[OF \<open>pmin P \<noteq> 0\<close>, of k] \<open>pmin P < k\<close> less_nat_zero_code nempI by metis 
-  hence neq: "drop (pmin P) (GFW P k) \<noteq> GFW P k"
-    using \<open>pmin P \<noteq> 0\<close> drop_neq by blast  
-  have "period (GFW P k) (pmin P)"
-    using GFW_all_periods[OF pmin_mem[OF \<open>pmin P \<noteq> 0\<close>], of k]. 
+  have "SFW P k ≠ ε"
+    using SFW_length[OF ‹pmin P ≠ 0›, of k] ‹pmin P < k› less_nat_zero_code nempI by metis 
+  hence neq: "drop (pmin P) (SFW P k) ≠ SFW P k"
+    using ‹pmin P ≠ 0› drop_neq by blast  
+  have "period (SFW P k) (pmin P)"
+    using SFW_all_periods[OF pmin_mem[OF ‹pmin P ≠ 0›], of k]. 
   then show ?thesis
     unfolding per_shift drop using neq by blast  
 qed  
 
-section \<open>Main results\<close>
-declare [[show_types]]
+section ‹Main results›
 theorem multiperiodicity_lemma: 
   fixes w :: "nat list"
-  assumes len: "FWlength P < \<^bold>|w\<^bold>|" and
-    pers: "\<forall> p \<in> (set P). period w p" and 
-    not_triv: "pmin P \<noteq> 0" 
+  assumes len: "FWlength P < ❙|w❙|" and
+    pers: "∀ p ∈ (set P). period w p" and 
+    not_triv: "pmin P ≠ 0" 
   shows "period w (Gcd (set P))"
-proof (cases "Gcd (set P) \<in> set P", use pers not_triv in metis) 
-  assume "Gcd (set P) \<notin> set P"
+proof (cases "Gcd (set P) ∈ set P", use pers not_triv in metis) 
+  assume "Gcd (set P) ∉ set P"
   then show ?thesis
     using assms
-  proof (induction "\<^bold>|w\<^bold>|" arbitrary: w P rule: less_induct)
+  proof (induction "❙|w❙|" arbitrary: w P rule: less_induct)
     case less
     then show ?case 
     proof-
@@ -656,162 +655,162 @@ proof (cases "Gcd (set P) \<in> set P", use pers not_triv in metis)
         ?d = "Gcd (set P)"
       let ?w = "drop ?m w"
 
-      have "Gcd (set P) \<noteq> 0"
-        using \<open>pmin P \<noteq> 0\<close> unfolding gcd_zero_iff. 
-      have "?m \<in> set P"
-        using Gcd_empty \<open>Gcd (set P) \<noteq> 0\<close> pmin_mem_emp[of P] by force
-      have "?m \<noteq> ?d"
-        using \<open>?m \<in> set P\<close> \<open>Gcd (set P) \<noteq> 0\<close> \<open>Gcd (set P) \<notin> set P\<close> by auto 
-      have "?m \<noteq> 0"
-        using \<open>Gcd (set P) \<noteq> 0\<close> pmin_zero_iff by auto
-      from FWlength.simps[of P, unfolded if_not_P[OF \<open>?m \<noteq> ?d\<close>]]
-      have "?m \<le> FWlength P"
+      have "Gcd (set P) ≠ 0"
+        using ‹pmin P ≠ 0› unfolding gcd_zero_iff. 
+      have "?m ∈ set P"
+        using Gcd_empty ‹Gcd (set P) ≠ 0› pmin_mem_emp[of P] by force
+      have "?m ≠ ?d"
+        using ‹?m ∈ set P› ‹Gcd (set P) ≠ 0› ‹Gcd (set P) ∉ set P› by auto 
+      have "?m ≠ 0"
+        using ‹Gcd (set P) ≠ 0› pmin_zero_iff by auto
+      from FWlength.simps[of P, unfolded if_not_P[OF ‹?m ≠ ?d›]]
+      have "?m ≤ FWlength P"
         by linarith
-      have "?m + ?m \<le> \<^bold>|w\<^bold>|"
-        using FWlength.simps[of P, unfolded if_not_P[OF \<open>?m \<noteq> ?d\<close>]] less.prems(2) by linarith
-      hence "?m < \<^bold>|w\<^bold>|"
-        using \<open>?m \<noteq> 0\<close> by force
+      have "?m + ?m ≤ ❙|w❙|"
+        using FWlength.simps[of P, unfolded if_not_P[OF ‹?m ≠ ?d›]] less.prems(2) by linarith
+      hence "?m < ❙|w❙|"
+        using ‹?m ≠ 0› by force
 
-      have "pmin ?Q \<noteq> 0"
-        using \<open>pmin P \<noteq> 0\<close> reduced_triv_iff by presburger
+      have "pmin ?Q ≠ 0"
+        using ‹pmin P ≠ 0› reduced_triv_iff by presburger
       have "period ?w (Gcd (set ?Q))"
-      proof (cases "Gcd (set ?Q) \<in> set ?Q")  
-        assume "Gcd (set ?Q) \<in> set ?Q"
+      proof (cases "Gcd (set ?Q) ∈ set ?Q")  
+        assume "Gcd (set ?Q) ∈ set ?Q"
         thus ?thesis  
-          using  periods_reduce_periods[OF less.prems(3)  \<open>?m < \<^bold>|w\<^bold>|\<close>] by blast
+          using  periods_reduce_periods[OF less.prems(3)  ‹?m < ❙|w❙|›] by blast
       next
-        assume "Gcd (set ?Q) \<notin> set ?Q"
+        assume "Gcd (set ?Q) ∉ set ?Q"
         show "period ?w (Gcd (set ?Q))"
         proof (rule less.hyps)
-          show "\<^bold>|?w\<^bold>| < \<^bold>|w\<^bold>|"
-            using \<open>FWlength P < \<^bold>|w\<^bold>|\<close> \<open>?m \<noteq> 0\<close> by auto
-          show "FWlength ?Q < \<^bold>|?w\<^bold>|"
-            using \<open>FWlength P < \<^bold>|w\<^bold>|\<close> \<open>?m < \<^bold>|w\<^bold>|\<close>
-            unfolding \<open>FWlength P = ?m + max (?m - 1) (FWlength ?Q)\<close> 
+          show "❙|?w❙| < ❙|w❙|"
+            using ‹FWlength P < ❙|w❙|› ‹?m ≠ 0› by auto
+          show "FWlength ?Q < ❙|?w❙|"
+            using ‹FWlength P < ❙|w❙|› ‹?m < ❙|w❙|›
+            unfolding ‹FWlength P = ?m + max (?m - 1) (FWlength ?Q)› 
               length_drop less_diff_conv by linarith
-          show "\<forall> p \<in> (set ?Q). period ?w p"
-            using less.prems(3) periods_reduce_periods[OF less.prems(3) \<open>?m < \<^bold>|w\<^bold>|\<close>] by fast
+          show "∀ p ∈ (set ?Q). period ?w p"
+            using less.prems(3) periods_reduce_periods[OF less.prems(3) ‹?m < ❙|w❙|›] by fast
         qed fact+
       qed 
       hence "period (drop ?m w) ?d"
         unfolding reduce_list_Gcd.
       have "Gcd (set P) dvd (?m)"
-        using Gcd_dvd_nat \<open>?m \<in> set P\<close> by blast
-      have "?m \<le> \<^bold>|drop ?m w\<^bold>|"
-        using \<open>?m + ?m \<le> \<^bold>|w\<^bold>|\<close> len_after_drop by blast
+        using Gcd_dvd_nat ‹?m ∈ set P› by blast
+      have "?m ≤ ❙|drop ?m w❙|"
+        using ‹?m + ?m ≤ ❙|w❙|› len_after_drop by blast
 
       have "period w ?m"
-        using  \<open>\<forall> p \<in> set P. period w p\<close>
-          \<open>?m \<in> set P\<close> \<open>?m \<noteq> 0\<close> by blast
-      hence "take ?m (drop ?m w) \<cdot> drop ?m w = w"
-        using \<open>period w ?m\<close>[unfolded period_def] 
-        using \<open>?m + ?m \<le> \<^bold>|w\<^bold>|\<close> append_take_drop_id[of "?m" w] take_len[of "?m" w]
-          add_leD2[of "?m" "?m" "\<^bold>|w\<^bold>|"] take_after_drop[of "take (?m) w" "?m" w] 
+        using  ‹∀ p ∈ set P. period w p›
+          ‹?m ∈ set P› ‹?m ≠ 0› by blast
+      hence "take ?m (drop ?m w) ⋅ drop ?m w = w"
+        using ‹period w ?m›[unfolded period_def] 
+        using ‹?m + ?m ≤ ❙|w❙|› append_take_drop_id[of "?m" w] take_len[of "?m" w]
+          add_leD2[of "?m" "?m" "❙|w❙|"] take_after_drop[of "take (?m) w" "?m" w] 
         by presburger
       then show "period w (Gcd (set P))"
-        using prepend_periods[OF  \<open>?d dvd ?m\<close> \<open>?m \<le> \<^bold>|drop ?m w\<^bold>|\<close> \<open>period (drop ?m w) ?d\<close>]
+        using prepend_periods[OF  ‹?d dvd ?m› ‹?m ≤ ❙|drop ?m w❙|› ‹period (drop ?m w) ?d›]
         by force 
     qed
   qed
 qed       
 
-value "FWlength [5,7,8]"  \<comment> \<open> 9 \<close>
-value "GFW [5,7,8] 9"     \<comment> \<open> [0,0,0,0,4,0,0,0,0] \<close> 
-value "reduced [5,7,8]"   \<comment> \<open> [5,2,3] \<close>
-value "FWlength [2,3,5]"  \<comment> \<open> 3 \<close>
-value "GFW [2,3,5] 3"     \<comment> \<open> [0,1,0]\<close>
+value "FWlength [5,7,8]"  ― ‹ 9 ›
+value "SFW [5,7,8] 9"     ― ‹ [0,0,0,0,4,0,0,0,0] › 
+value "reduced [5,7,8]"   ― ‹ [5,2,3] ›
+value "FWlength [2,3,5]"  ― ‹ 3 ›
+value "SFW [2,3,5] 3"     ― ‹ [0,1,0]›
 
 theorem FW_length_correct: 
-  assumes "pmin P \<noteq> Gcd (set P)"
-  shows "\<not> period (GFW P (FWlength P)) (Gcd (set P))"
+  assumes "pmin P ≠ Gcd (set P)"
+  shows "¬ period (SFW P (FWlength P)) (Gcd (set P))"
   using assms
 proof (induction "FWlength P" arbitrary: P rule: less_induct)
   case less
   show ?case
   proof-
-    let ?w  = "GFW P (FWlength P)" and
+    let ?w  = "SFW P (FWlength P)" and
       ?d =  "Gcd (set P)" and
       ?Q = "reduced P" and
       ?m = "pmin P" 
-    have "?m \<noteq> 0"
+    have "?m ≠ 0"
       using Gcd_remove0[of "set P"] less.prems pmin_zero_iff[of P] by fastforce 
-    hence "?m \<in> set P"
+    hence "?m ∈ set P"
       using pmin.simps(1) pmin_mem[of P] by fastforce
-    hence "?m \<noteq> 1"
+    hence "?m ≠ 1"
       using less.prems Gcd_nat_eq_one by force  
     hence "1 < ?m"
-      using \<open>?m \<noteq> 0\<close> by simp  
-    have "pmin ?Q \<noteq> 0"
-      using \<open>pmin P \<noteq> 0\<close> reduced_triv_iff by auto
-    have "?d \<noteq> 0"
-      using \<open>?m \<noteq> 0\<close> \<open>?m \<in> set P\<close> unfolding Gcd_0_iff by force
+      using ‹?m ≠ 0› by simp  
+    have "pmin ?Q ≠ 0"
+      using ‹pmin P ≠ 0› reduced_triv_iff by auto
+    have "?d ≠ 0"
+      using ‹?m ≠ 0› ‹?m ∈ set P› unfolding Gcd_0_iff by force
 
-    have "pmin ?Q \<le> ?m"
-      by (simp add: \<open>pmin P \<noteq> 0\<close> pos_min_reduced_mem ppos_min)
-    have "?d \<le> ?m"
-      using  \<open>?m \<noteq> 0\<close> dvd_imp_le[OF Gcd_dvd, OF \<open>?m \<in> set P\<close>] by blast  
+    have "pmin ?Q ≤ ?m"
+      by (simp add: ‹pmin P ≠ 0› pos_min_reduced_mem ppos_min)
+    have "?d ≤ ?m"
+      using  ‹?m ≠ 0› dvd_imp_le[OF Gcd_dvd, OF ‹?m ∈ set P›] by blast  
     have len_step: "FWlength P = ?m + max (?m - 1) (FWlength ?Q)"
       using  FWlength.simps[of P, unfolded if_not_P[OF less.prems]].
-    hence len1: "FWlength ?Q < FWlength P" and len2: "\<not> FWlength P \<le> ?m" 
-      using \<open>1 < ?m\<close>  by linarith+
-    have fw_step: "?w = prepend ?m (GFW ?Q (FWlength P - ?m))"
-      using GFW.simps[of P "FWlength P",
-          unfolded if_not_P[OF \<open>?m \<noteq> 0\<close>] if_not_P[OF len2]].
-    show "\<not> period ?w ?d" 
-    proof (cases "?m - 1 \<le> FWlength ?Q", rule notI)
-      assume "period ?w ?d"  "?m - 1 \<le> FWlength ?Q"
-        \<comment> \<open>prepending  the reduced optimal word\<close>
+    hence len1: "FWlength ?Q < FWlength P" and len2: "¬ FWlength P ≤ ?m" 
+      using ‹1 < ?m›  by linarith+
+    have fw_step: "?w = prepend ?m (SFW ?Q (FWlength P - ?m))"
+      using SFW.simps[of P "FWlength P",
+          unfolded if_not_P[OF ‹?m ≠ 0›] if_not_P[OF len2]].
+    show "¬ period ?w ?d" 
+    proof (cases "?m - 1 ≤ FWlength ?Q", rule notI)
+      assume "period ?w ?d"  "?m - 1 ≤ FWlength ?Q"
+        ― ‹prepending  the reduced optimal word›
       hence fwlen: "FWlength ?Q = FWlength P - ?m"
         using len_step by linarith      
-      have "pmin ?Q \<noteq> 0"
-        using \<open>?m \<noteq> 0\<close>[unfolded reduced_triv_iff[of P]].
-      have "FWlength ?Q \<noteq> 0"
-        using \<open>?m - 1 \<le> FWlength ?Q\<close> \<open>1 < ?m\<close> by linarith
-      hence nemp_step:  "GFW ?Q (FWlength ?Q) \<noteq> \<epsilon>"
-        using GFW_length[OF \<open>pmin ?Q \<noteq> 0\<close>, of "FWlength ?Q"] by (elim nempI)
-      have gfw: "?w = prepend ?m (GFW ?Q (FWlength ?Q))" \<comment> \<open>the P-optimal word contains the Q-optimal word\<close>
+      have "pmin ?Q ≠ 0"
+        using ‹?m ≠ 0›[unfolded reduced_triv_iff[of P]].
+      have "FWlength ?Q ≠ 0"
+        using ‹?m - 1 ≤ FWlength ?Q› ‹1 < ?m› by linarith
+      hence nemp_step:  "SFW ?Q (FWlength ?Q) ≠ ε"
+        using SFW_length[OF ‹pmin ?Q ≠ 0›, of "FWlength ?Q"] by (elim nempI)
+      have SFW: "?w = prepend ?m (SFW ?Q (FWlength ?Q))" ― ‹the P-optimal word contains the Q-optimal word›
         using fw_step unfolding fwlen.
-      have "period (GFW ?Q (FWlength ?Q)) ?d" \<comment> \<open>which therefore has also the period d\<close>
-        using  period_suf_period[OF \<open>period ?w ?d\<close>[unfolded gfw prepend_def rassoc] triv_suf]. 
-      hence "pmin ?Q = Gcd (set ?Q)" \<comment> \<open>which means that \<open>Q\<close> contains its gcd, by induction assumption\<close>
+      have "period (SFW ?Q (FWlength ?Q)) ?d" ― ‹which therefore has also the period d›
+        using  period_suf_period[OF ‹period ?w ?d›[unfolded SFW prepend_def rassoc] triv_suf]. 
+      hence "pmin ?Q = Gcd (set ?Q)" ― ‹which means that ‹Q› contains its gcd, by induction assumption›
         unfolding reduce_list_Gcd using less.hyps[OF len1, unfolded reduce_list_Gcd] by blast
-      hence "FWlength ?Q = ?d - 1" \<comment> \<open>which means that its optimal length is \<open>d - 1\<close>\<close>
-        unfolding reduce_list_Gcd unfolding FWlength.simps[of ?Q, unfolded if_P[OF \<open>pmin ?Q = Gcd (set ?Q)\<close>]] by argo
-      from \<open>?m - 1 \<le> FWlength ?Q\<close>[unfolded this]
-      have "?d = ?m" \<comment> \<open>together with the case assumption we get a contradiction\<close>
-        using \<open>?d \<le> ?m\<close> \<open>1 < ?m\<close> by linarith
+      hence "FWlength ?Q = ?d - 1" ― ‹which means that its optimal length is ‹d - 1››
+        unfolding reduce_list_Gcd unfolding FWlength.simps[of ?Q, unfolded if_P[OF ‹pmin ?Q = Gcd (set ?Q)›]] by argo
+      from ‹?m - 1 ≤ FWlength ?Q›[unfolded this]
+      have "?d = ?m" ― ‹together with the case assumption we get a contradiction›
+        using ‹?d ≤ ?m› ‹1 < ?m› by linarith
       thus False
-        using \<open>pmin (reduced P) = Gcd (set (reduced P))\<close> less.prems reduce_list_Gcd by fastforce
+        using ‹pmin (reduced P) = Gcd (set (reduced P))› less.prems reduce_list_Gcd by fastforce
     next
-      assume "\<not> pmin P - 1 \<le> FWlength (reduced P)"
-        \<comment> \<open>discontinuity point; see move from [5,7,8]/9 to [2,3,5]/3, that is, from 010 to 000040000;
-         the new word is constructed from a word that is too long for the reduced list;\<close>
+      assume "¬ pmin P - 1 ≤ FWlength (reduced P)"
+        ― ‹discontinuity point; see move from [5,7,8]/9 to [2,3,5]/3, that is, from 010 to 000040000;
+         the new word is constructed from a word that is too long for the reduced list;›
       hence "FWlength P - ?m = ?m - 1"
         using  add_diff_cancel_left' len_step max.absorb1
           nat_le_linear by metis
-      have len: "\<^bold>|GFW ?Q (?m - 1)\<^bold>| = ?m - 1"
-        using GFW_length[OF \<open>pmin ?Q \<noteq> 0\<close>, of "?m - 1"].
-          \<comment> \<open>the construction consists in taking the prefix of length \<open>m - 1\<close>, and inserting the letter \<open>[m-1]\<close>\<close>
-      have "?m - 1 \<le> ?m"
+      have len: "❙|SFW ?Q (?m - 1)❙| = ?m - 1"
+        using SFW_length[OF ‹pmin ?Q ≠ 0›, of "?m - 1"].
+          ― ‹the construction consists in taking the prefix of length ‹m - 1›, and inserting the letter ‹[m-1]››
+      have "?m - 1 ≤ ?m"
         by simp
-      have fw: "?w = (GFW ?Q (?m - 1)) \<cdot> [?m-1] \<cdot> (GFW ?Q (?m - 1))" 
-        using fw_step[unfolded \<open>FWlength P - ?m = ?m - 1\<close>] 
-        unfolding prepend_def takelen_short[of "GFW ?Q (?m-1)" ?m, unfolded len, OF diff_le_self]
-          interval_sing[OF \<open>?m \<noteq> 0\<close>] rassoc.
-      show "\<not> period ?w ?d"
+      have fw: "?w = (SFW ?Q (?m - 1)) ⋅ [?m-1] ⋅ (SFW ?Q (?m - 1))" 
+        using fw_step[unfolded ‹FWlength P - ?m = ?m - 1›] 
+        unfolding prepend_def takelen_short[of "SFW ?Q (?m-1)" ?m, unfolded len, OF diff_le_self]
+          interval_sing[OF ‹?m ≠ 0›] rassoc.
+      show "¬ period ?w ?d"
       proof-
         have pos1: "?w!(?m-1) = ?m-1" 
           unfolding fw using len using Cons_eq_appendI nth_append_length by metis
-        have pos2_less: "?m - 1 - ?d < \<^bold>|GFW ?Q (?m - 1)\<^bold>|"
-          unfolding len using \<open>1 < pmin P\<close> \<open>Gcd (set P) \<noteq> 0\<close> by linarith
-        have pos2: "?w!(?m-1-?d) = GFW ?Q (?m - 1)!(?m-1-?d)" 
-          unfolding fw using len \<open>?d \<noteq> 0\<close> nth_append_left[OF pos2_less] by fast
+        have pos2_less: "?m - 1 - ?d < ❙|SFW ?Q (?m - 1)❙|"
+          unfolding len using ‹1 < pmin P› ‹Gcd (set P) ≠ 0› by linarith
+        have pos2: "?w!(?m-1-?d) = SFW ?Q (?m - 1)!(?m-1-?d)" 
+          unfolding fw using len ‹?d ≠ 0› nth_append_left[OF pos2_less] by fast
         have pos2_less: "?w!(?m-1-?d) < ?m-1" 
-          using nth_mem[OF pos2_less]  GFW_alphabet unfolding pos2 by blast 
+          using nth_mem[OF pos2_less]  SFW_alphabet unfolding pos2 by blast 
         have eq: "?m - 1 - ?d + ?d = ?m - 1"
-          using \<open>Gcd (set P) \<le> pmin P\<close> less.prems by fastforce
-        have less: "?m - 1 - ?d + ?d < \<^bold>|?w\<^bold>|"
-          unfolding eq GFW_length[OF \<open>?m \<noteq> 0\<close>] using len2 by linarith 
+          using ‹Gcd (set P) ≤ pmin P› less.prems by fastforce
+        have less: "?m - 1 - ?d + ?d < ❙|?w❙|"
+          unfolding eq SFW_length[OF ‹?m ≠ 0›] using len2 by linarith 
         show ?thesis
           using period_indeces[OF _ less, unfolded eq pos1] pos2_less by linarith 
       qed
@@ -821,125 +820,125 @@ qed
 
 theorem FW_maximal_alphabet:
   fixes P u
-  assumes all_pers: "\<forall> p \<in> set P. period u p" and
-    non_triv: "pmin P \<noteq> 0" and
-    indeces: "i <  \<^bold>|u\<^bold>|" "j <  \<^bold>|u\<^bold>|" and
-    eq: "(GFW P \<^bold>|u\<^bold>|)!i = (GFW P \<^bold>|u\<^bold>|)!j" 
+  assumes all_pers: "∀ p ∈ set P. period u p" and
+    non_triv: "pmin P ≠ 0" and
+    indeces: "i <  ❙|u❙|" "j <  ❙|u❙|" and
+    eq: "(SFW P ❙|u❙|)!i = (SFW P ❙|u❙|)!j" 
   shows "u!i = u!j"
   using assms
-proof(induction "\<^bold>|u\<^bold>|" arbitrary: u P i j rule: less_induct)
+proof(induction "❙|u❙|" arbitrary: u P i j rule: less_induct)
   case less
-  consider "\<^bold>|u\<^bold>| \<le> pmin P" | "pmin P < \<^bold>|u\<^bold>|"
+  consider "❙|u❙| ≤ pmin P" | "pmin P < ❙|u❙|"
     by fastforce
   then show "u ! i = u ! j"
   proof (cases)
-    assume "\<^bold>|u\<^bold>| \<le> pmin P"
-    hence "GFW P \<^bold>|u\<^bold>| = [0..<\<^bold>|u\<^bold>|]" 
+    assume "❙|u❙| ≤ pmin P"
+    hence "SFW P ❙|u❙| = [0..<❙|u❙|]" 
       by force
     hence "i = j"
-      using \<open>i < \<^bold>|u\<^bold>|\<close> \<open>j < \<^bold>|u\<^bold>|\<close> \<open>GFW P \<^bold>|u\<^bold>| ! i = GFW P \<^bold>|u\<^bold>| ! j\<close> by simp
+      using ‹i < ❙|u❙|› ‹j < ❙|u❙|› ‹SFW P ❙|u❙| ! i = SFW P ❙|u❙| ! j› by simp
     thus " u ! i = u ! j"
       by blast
   next
-    assume "pmin P < \<^bold>|u\<^bold>|" 
+    assume "pmin P < ❙|u❙|" 
     let ?m = "pmin P" and
       ?Q = "reduced P" and
-      ?w = "GFW P \<^bold>|u\<^bold>|" 
+      ?w = "SFW P ❙|u❙|" 
     let ?u = "drop ?m u" and
-      ?w'= "GFW ?Q (\<^bold>|u\<^bold>|- ?m)"
+      ?w'= "SFW ?Q (❙|u❙|- ?m)"
 
-    have lenu: "\<^bold>|?u\<^bold>| = \<^bold>|u\<^bold>| - ?m"
-      using \<open>?m < \<^bold>|u\<^bold>|\<close> by simp
-    have "\<^bold>|?u\<^bold>| < \<^bold>|u\<^bold>|" 
-      using \<open>?m \<noteq> 0\<close> \<open>?m < \<^bold>|u\<^bold>|\<close> by force+
-    have "\<^bold>|u\<^bold>| \<noteq> 0" 
-      using \<open>?m < \<^bold>|u\<^bold>|\<close> by linarith
-    have "?m \<in> set P"
-      using pmin_mem[OF \<open>?m \<noteq> 0\<close>].
-    have "\<^bold>|u\<^bold>| - ?m \<noteq> 0"
-      using \<open>?m < \<^bold>|u\<^bold>|\<close> zero_less_diff' by blast
+    have lenu: "❙|?u❙| = ❙|u❙| - ?m"
+      using ‹?m < ❙|u❙|› by simp
+    have "❙|?u❙| < ❙|u❙|" 
+      using ‹?m ≠ 0› ‹?m < ❙|u❙|› by force+
+    have "❙|u❙| ≠ 0" 
+      using ‹?m < ❙|u❙|› by linarith
+    have "?m ∈ set P"
+      using pmin_mem[OF ‹?m ≠ 0›].
+    have "❙|u❙| - ?m ≠ 0"
+      using ‹?m < ❙|u❙|› zero_less_diff' by blast
 
-    have "pmin ?Q \<noteq> 0" "0 < ?m"
-      using \<open>?m \<noteq> 0\<close> reduced_triv_iff by presburger+
-    hence "\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|"
-      using GFW_length \<open>pmin ?Q \<noteq> 0\<close> lenu by presburger
-    have "?m \<in> set ?Q"
-      using \<open>?m \<noteq> 0\<close> pos_min_reduced_mem by blast
+    have "pmin ?Q ≠ 0" "0 < ?m"
+      using ‹?m ≠ 0› reduced_triv_iff by presburger+
+    hence "❙|?u❙| = ❙|?w'❙|"
+      using SFW_length ‹pmin ?Q ≠ 0› lenu by presburger
+    have "?m ∈ set ?Q"
+      using ‹?m ≠ 0› pos_min_reduced_mem by blast
 
-    have all_pers: "\<forall> p \<in> set P. period u p"
+    have all_pers: "∀ p ∈ set P. period u p"
       using less.prems(1).
-    have all_pers': "\<forall> q \<in> set ?Q. period ?u q"
-      using periods_reduce_periods[OF less.prems(1) \<open>pmin P < \<^bold>|u\<^bold>|\<close>].  
+    have all_pers': "∀ q ∈ set ?Q. period ?u q"
+      using periods_reduce_periods[OF less.prems(1) ‹pmin P < ❙|u❙|›].  
     have "?w = prepend ?m ?w'"
-      using \<open>?m < \<^bold>|u\<^bold>|\<close> \<open>pmin P \<noteq> 0\<close> by force
-    have indexIH: "?u ! i = ?u ! j"  if i': "i < \<^bold>|?u\<^bold>|" and j': "j < \<^bold>|?u\<^bold>|"
-      and eq': "GFW ?Q \<^bold>|?u\<^bold>| ! i = GFW ?Q \<^bold>|?u\<^bold>| ! j" for i j
-      using that  less.hyps[OF \<open>\<^bold>|?u\<^bold>| < \<^bold>|u\<^bold>|\<close> all_pers' \<open>pmin ?Q \<noteq> 0\<close>] by blast 
+      using ‹?m < ❙|u❙|› ‹pmin P ≠ 0› by force
+    have indexIH: "?u ! i = ?u ! j"  if i': "i < ❙|?u❙|" and j': "j < ❙|?u❙|"
+      and eq': "SFW ?Q ❙|?u❙| ! i = SFW ?Q ❙|?u❙| ! j" for i j
+      using that  less.hyps[OF ‹❙|?u❙| < ❙|u❙|› all_pers' ‹pmin ?Q ≠ 0›] by blast 
 
     have "period u ?m"
       by (metis all_pers less.prems(2) pmin_mem)
     have "period ?u ?m"
-      using  period_suf_period[OF \<open>period u (pmin P)\<close> suffix_drop, of ?m] \<open>pmin P < \<^bold>|u\<^bold>|\<close> by fastforce
+      using  period_suf_period[OF ‹period u (pmin P)› suffix_drop, of ?m] ‹pmin P < ❙|u❙|› by fastforce
     have "period ?w ?m"
-      using GFW_all_periods[OF \<open>?m \<in> set P\<close>].   
+      using SFW_all_periods[OF ‹?m ∈ set P›].   
     have "period ?w' ?m"        
-      using GFW_all_periods[OF \<open>?m \<in> set ?Q\<close>].   
+      using SFW_all_periods[OF ‹?m ∈ set ?Q›].   
 
     show "u ! i = u ! j"
     proof-
-      have mod_w: "?w!n = ?w!(n mod ?m)" if "n < \<^bold>|u\<^bold>|" for n
-        using that period_mod[OF \<open>period ?w ?m\<close>, unfolded GFW_length[OF \<open>?m \<noteq> 0\<close>]] by blast
-      have mod_w': "?w'!n = ?w'!(n mod ?m)" if "n < \<^bold>|?u\<^bold>|" for n
-        using that period_mod[OF \<open>period ?w' ?m\<close>]
-        unfolding \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close> by blast
-      have mod_u:  "u!n = u!(n mod ?m)" if "n < \<^bold>|u\<^bold>|" for n
-        using that period_mod[OF \<open>period u ?m\<close>] by blast
-      have mod_u': "?u!n = ?u!(n mod ?m)" if "n < \<^bold>|?u\<^bold>|" for n
-        using that period_mod[OF \<open>period ?u ?m\<close>] by blast
+      have mod_w: "?w!n = ?w!(n mod ?m)" if "n < ❙|u❙|" for n
+        using that period_mod[OF ‹period ?w ?m›, unfolded SFW_length[OF ‹?m ≠ 0›]] by blast
+      have mod_w': "?w'!n = ?w'!(n mod ?m)" if "n < ❙|?u❙|" for n
+        using that period_mod[OF ‹period ?w' ?m›]
+        unfolding ‹❙|?u❙| = ❙|?w'❙|› by blast
+      have mod_u:  "u!n = u!(n mod ?m)" if "n < ❙|u❙|" for n
+        using that period_mod[OF ‹period u ?m›] by blast
+      have mod_u': "?u!n = ?u!(n mod ?m)" if "n < ❙|?u❙|" for n
+        using that period_mod[OF ‹period ?u ?m›] by blast
 
-      have "?w' \<le>p ?w"
-        using GFW_prefix[OF \<open>?m \<noteq> 0\<close> \<open>?m < \<^bold>|u\<^bold>|\<close>] by blast
+      have "?w' ≤p ?w"
+        using SFW_prefix[OF ‹?m ≠ 0› ‹?m < ❙|u❙|›] by blast
 
-      have cross_w: "?w'!(n mod ?m) = ?w!(n mod ?m)" if "n < \<^bold>|?u\<^bold>|" for n
-      proof (rule pref_index[OF \<open>?w' \<le>p ?w\<close>, of "n mod ?m"])
-        show "n mod pmin P < \<^bold>|GFW (reduced P) (\<^bold>|u\<^bold>| - pmin P)\<^bold>|"
-          using le_less_trans[OF mod_less_eq_dividend that[unfolded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close>]].
+      have cross_w: "?w'!(n mod ?m) = ?w!(n mod ?m)" if "n < ❙|?u❙|" for n
+      proof (rule pref_index[OF ‹?w' ≤p ?w›, of "n mod ?m"])
+        show "n mod pmin P < ❙|SFW (reduced P) (❙|u❙| - pmin P)❙|"
+          using le_less_trans[OF mod_less_eq_dividend that[unfolded ‹❙|?u❙| = ❙|?w'❙|›]].
       qed
-      have cross_u: "?u!(n mod ?m) = u!(n mod ?m)" if "n < \<^bold>|?u\<^bold>|" for n
-        using mod_u mod_u' that \<open>\<^bold>|drop (pmin P) u\<^bold>| < \<^bold>|u\<^bold>|\<close> \<open>\<^bold>|u\<^bold>| \<noteq> 0\<close>  order_less_trans 
-          pref_index[OF per_drop[OF \<open>period u (pmin P)\<close>]]  by metis 
+      have cross_u: "?u!(n mod ?m) = u!(n mod ?m)" if "n < ❙|?u❙|" for n
+        using mod_u mod_u' that ‹❙|drop (pmin P) u❙| < ❙|u❙|› ‹❙|u❙| ≠ 0›  order_less_trans 
+          pref_index[OF per_drop[OF ‹period u (pmin P)›]]  by metis 
 
-      have new_letters:  "?w!i = i"  "i mod ?m = i" if "\<^bold>|?u\<^bold>| \<le> i mod ?m" "i < \<^bold>|u\<^bold>|" for i
-        using that GFW_new_letters \<open>pmin P < \<^bold>|u\<^bold>|\<close>  lenu that(1,2) unfolding length_drop by blast+ 
+      have new_letters:  "?w!i = i"  "i mod ?m = i" if "❙|?u❙| ≤ i mod ?m" "i < ❙|u❙|" for i
+        using that SFW_new_letters ‹pmin P < ❙|u❙|›  lenu that(1,2) unfolding length_drop by blast+ 
 
-      have old_letters:  "?w!i < \<^bold>|?u\<^bold>|" if "i mod ?m < \<^bold>|?u\<^bold>|" "i < \<^bold>|u\<^bold>|" for i
+      have old_letters:  "?w!i < ❙|?u❙|" if "i mod ?m < ❙|?u❙|" "i < ❙|u❙|" for i
         unfolding mod_w[OF that(2)] cross_w[OF that(1), unfolded mod_mod_trivial, symmetric] length_drop 
-        using  GFW_alphabet[OF nth_mem[OF that(1)[unfolded \<open>\<^bold>|?u\<^bold>| = \<^bold>|?w'\<^bold>|\<close>]]].
+        using  SFW_alphabet[OF nth_mem[OF that(1)[unfolded ‹❙|?u❙| = ❙|?w'❙|›]]].
 
-\<comment> \<open>The main proof\<close>
+― ‹The main proof›
       show  "u ! i = u ! j"
       proof (rule disjE[OF le_less_linear])
-        assume "\<^bold>|?u\<^bold>| \<le> i mod ?m"
+        assume "❙|?u❙| ≤ i mod ?m"
         hence "?w!i = i" "i mod ?m = i"
-          using new_letters[OF _ \<open>i < \<^bold>|u\<^bold>|\<close>]  by blast+
-        have "\<^bold>|?u\<^bold>| \<le> j mod ?m"
-          using  \<open>?w!i = i\<close> \<open>?w!i = ?w!j\<close> old_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] \<open>\<^bold>|?u\<^bold>| \<le> i mod ?m\<close>[unfolded \<open>i mod ?m = i\<close>] 
+          using new_letters[OF _ ‹i < ❙|u❙|›]  by blast+
+        have "❙|?u❙| ≤ j mod ?m"
+          using  ‹?w!i = i› ‹?w!i = ?w!j› old_letters[OF _ ‹j < ❙|u❙|›] ‹❙|?u❙| ≤ i mod ?m›[unfolded ‹i mod ?m = i›] 
           by linarith
         hence "?w!j = j" 
-          using new_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] by blast
+          using new_letters[OF _ ‹j < ❙|u❙|›] by blast
         hence "i = j"
-          using \<open>?w!i = ?w!j\<close> \<open>?w!i = i\<close> by argo 
+          using ‹?w!i = ?w!j› ‹?w!i = i› by argo 
         thus "u ! i = u ! j"
           by blast
       next
-        assume i_less: "i mod ?m < \<^bold>|?u\<^bold>|"
-        hence "?w!i < \<^bold>|?u\<^bold>|" 
-          using old_letters[OF _ \<open>i < \<^bold>|u\<^bold>|\<close>] by blast
-        have j_less: "j mod ?m < \<^bold>|?u\<^bold>|"
-          using  \<open>?w!i = ?w!j\<close> new_letters[OF _ \<open>j < \<^bold>|u\<^bold>|\<close>] \<open>?w!i < \<^bold>|?u\<^bold>|\<close>
+        assume i_less: "i mod ?m < ❙|?u❙|"
+        hence "?w!i < ❙|?u❙|" 
+          using old_letters[OF _ ‹i < ❙|u❙|›] by blast
+        have j_less: "j mod ?m < ❙|?u❙|"
+          using  ‹?w!i = ?w!j› new_letters[OF _ ‹j < ❙|u❙|›] ‹?w!i < ❙|?u❙|›
           by linarith
         have "?w!(i mod ?m) = ?w!(j mod ?m)"
-          using \<open>?w!i = ?w!j\<close> mod_w \<open>i < \<^bold>|u\<^bold>|\<close> \<open>j < \<^bold>|u\<^bold>|\<close> by metis
+          using ‹?w!i = ?w!j› mod_w ‹i < ❙|u❙|› ‹j < ❙|u❙|› by metis
         hence "?w'!(i mod ?m) = ?w'!(j mod ?m)"
           using cross_w[OF i_less] cross_w[OF j_less] unfolding mod_mod_trivial by presburger 
         hence "?u!(i mod ?m) = ?u!(j mod ?m)"
@@ -947,7 +946,7 @@ proof(induction "\<^bold>|u\<^bold>|" arbitrary: u P i j rule: less_induct)
         hence "u!(i mod ?m) = u!(j mod ?m)" 
           using cross_u mod_mod_trivial i_less j_less by metis
         thus "u!i = u!j" 
-          using mod_u \<open>i < \<^bold>|u\<^bold>|\<close> \<open>j < \<^bold>|u\<^bold>|\<close> by force
+          using mod_u ‹i < ❙|u❙|› ‹j < ❙|u❙|› by force
       qed
     qed
   qed

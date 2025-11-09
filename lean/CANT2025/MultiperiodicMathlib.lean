@@ -1,10 +1,8 @@
+import CANT2025.PeriodicityLemma
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Algebra.Order.Star.Basic
-import Mathlib.Data.Nat.Lattice
-import Mathlib.Data.Nat.Upto
-import CANT2025.PeriodicityLemma
+import Mathlib.Algebra.Order.Sub.Basic
 
 open List Finset Nat
 
@@ -208,11 +206,11 @@ lemma reduce_decrease_sum (pmin_ne_gcd : P.pmin ≠ P.gcd id) : P.reduced.sum id
   apply redper_sum_less
   exact ex_of_pmin_ne_gcd pmin_ne_gcd
 
-def FWlength (P : Finset ℕ) : ℕ :=
+def FWL (P : Finset ℕ) : ℕ :=
     if eq: P.pmin = gcd P id then
         P.pmin-1
     else
-      (P.pmin + max (P.pmin-1) (FWlength P.reduced))
+      (P.pmin + max (P.pmin-1) (FWL P.reduced))
 termination_by P.sum id
 decreasing_by
  exact reduce_decrease_sum eq
@@ -312,12 +310,12 @@ lemma periods_reduce_periods (w : List ℕ) (long : P.pmin < w.length)
    · rw [take_append_drop m w,take_m_len, m.add_comm q]
      exact pers (q + m) plus
 
-lemma length_of_long_nontriv (w : List ℕ) (len : FWlength P < w.length)
+lemma length_of_long_nontriv (w : List ℕ) (len : FWL P < w.length)
     (nontriv : P.pmin ≠ P.gcd id) : P.pmin ≤ w.length - P.pmin := by
-  rw[FWlength, dite_eq_ite, if_neg nontriv] at len
+  rw[FWL, dite_eq_ite, if_neg nontriv] at len
   omega
 
-lemma append_of_long_period_nontriv (w : List ℕ) (len : FWlength P < w.length)
+lemma append_of_long_period_nontriv (w : List ℕ) (len : FWL P < w.length)
     (per : HasPeriod w (P.pmin)) (nontriv : P.pmin ≠ P.gcd id) :
     take P.pmin (drop P.pmin w) ++ drop P.pmin w = w := by
   have w'_len: P.pmin ≤ (drop P.pmin w).length := by
@@ -327,7 +325,7 @@ lemma append_of_long_period_nontriv (w : List ℕ) (len : FWlength P < w.length)
     exact (append_left_inj (drop P.pmin w)).mpr (eq ▸ take_append_of_le_length w'_len).symm
   rwa [take_append_drop] at this
 
-theorem finsetGcd (P : Finset ℕ) (w : List ℕ) (len : FWlength P < w.length)
+theorem finsetGcd (P : Finset ℕ) (w : List ℕ) (len : FWL P < w.length)
     (pers : ∀ p ∈ P, HasPeriod w p) : HasPeriod w (P.gcd id) := by
   let d := P.gcd id; let Q := P.reduced; let m := P.pmin; let w' := drop m w
   by_cases d_pos : d = 0
@@ -340,9 +338,9 @@ theorem finsetGcd (P : Finset ℕ) (w : List ℕ) (len : FWlength P < w.length)
   have m_le_minus : m ≤ w.length - m := length_of_long_nontriv w len m_ne_d
   have IH: HasPeriod  w' d := by
     have m_less : m < w.length := by omega
-    have w'_len: FWlength Q < w'.length := by
-      have : FWlength P = m + max (m - 1) (FWlength Q) := by
-        unfold m; rw [FWlength, dite_eq_ite, if_neg m_ne_d]
+    have w'_len: FWL Q < w'.length := by
+      have : FWL P = m + max (m - 1) (FWL Q) := by
+        unfold m; rw [FWL, dite_eq_ite, if_neg m_ne_d]
       exact lt_length_drop (by omega)
     have : Q.gcd id = d := reduced_gcd
     exact (this ▸ (finsetGcd Q w' w'_len (periods_reduce_periods w m_less pers)))
@@ -357,21 +355,21 @@ decreasing_by
   exact reduce_decrease_sum m_ne_d
 
 /-- The length for two periods is the one appearing in the Periodicity Lemma `HasPeriod.gcd`. -/
-lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣ p) :
-    FWlength {p, q} = p + q - p.gcd q - 1 := by
+lemma FWL_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣ p) :
+    FWL {p, q} = p + q - p.gcd q - 1 := by
   have q_pos : q ≠ 0 := by intro zero; exact not_dvd1 (zero ▸ (Nat.dvd_zero p))
   have p_pos : p ≠ 0 := by intro zero; exact not_dvd2 (zero ▸ (Nat.dvd_zero q))
   cases hyp : compare p q with
   | lt => -- if `p` is less than `q`, switch the two periods
       have p_lt_q := Nat.compare_eq_lt.mp hyp
       have switch : {p, q} = ({q, p} : Finset ℕ) := by aesop
-      exact (add_comm p q ▸ p.gcd_comm q ▸ switch ▸ FWlength_two_pers q p not_dvd2 not_dvd1)
+      exact (add_comm p q ▸ p.gcd_comm q ▸ switch ▸ FWL_two_pers q p not_dvd2 not_dvd1)
   | eq =>
       have p_eq_q := Nat.compare_eq_eq.mp hyp
       have : {p, q} = ({p} : Finset ℕ) := by simp_all
       have : Finset.pmin {p, q} = Finset.gcd {p, q} id := by
         rw[this]; simp_all
-      rw[FWlength]; aesop
+      rw[FWL]; aesop
   | gt =>
       have q_lt_p := Nat.compare_eq_gt.mp hyp; clear hyp
       have min_q : Finset.pmin {p, q} = q := by
@@ -383,7 +381,7 @@ lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣
         rw[Finset.reduced]; simp_all[Finset.redper]; aesop
       have nontriv : ¬ q = p.gcd q := by
         intro eq; exact not_dvd2 (eq.symm ▸ (Nat.gcd_dvd_left p q))
-      rw[FWlength, min_q, gcd_nat, red_eq, dite_eq_ite, if_neg nontriv]
+      rw[FWL, min_q, gcd_nat, red_eq, dite_eq_ite, if_neg nontriv]
       have p_neq_q : p ≠ q := by omega
       have gcd_stable:  (p - q).gcd q = p.gcd q := by
         rw[Nat.gcd_sub_self_left (le_of_lt q_lt_p)]
@@ -402,8 +400,8 @@ lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣
           rw[Finset.pmin, this]; simp_all
           exact gcd_nat
         have red_gcd' : Finset.gcd {p - q, q} id = (p - q).gcd q := finset_gcd_nat_gcd (p - q) q
-        have : FWlength {p - q, q} = (p - q) - 1 := by
-          rw[FWlength, dite_eq_ite, diff_min, red_gcd']; simp_all
+        have : FWL {p - q, q} = (p - q) - 1 := by
+          rw[FWL, dite_eq_ite, diff_min, red_gcd']; simp_all
         have max_eq : max (q - 1) (p - q - 1) = q - 1 := by
           have : p.gcd q ≤ q := Nat.gcd_le_right p (by omega)
           have : (p.gcd q - 1) ≤ (q - 1) := by exact Nat.sub_le_sub_right this 1
@@ -411,6 +409,7 @@ lemma FWlength_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣
         rw[← eq_gcd, this, max_eq]; omega
       · have gcd_le_diff := Nat.le_of_dvd (Nat.sub_pos_of_lt q_lt_p)
             (Nat.dvd_sub (p.gcd_dvd_left q) (p.gcd_dvd_right q))
-        have : FWlength ({p - q, q} : Finset ℕ) = p - q + q - (p - q).gcd q - 1 :=
-          FWlength_two_pers (p - q) q dvd' not_dvd'
-        rw[this, gcd_stable]; omega
+        have : FWL ({p - q, q} : Finset ℕ) = p - q + q - (p - q).gcd q - 1 :=
+          FWL_two_pers (p - q) q dvd' not_dvd'
+        rw[this, gcd_stable]
+        omega
