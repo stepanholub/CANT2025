@@ -1,11 +1,9 @@
-import CANT2025.MultiperiodicMathlib
+import CANT2025.Multiperiodic
 
 -- ########################################
 -- # Fine-Wilf words
 
 open List Finset
-
-#check pmin
 
 def takelen (n : ℕ) (w : List ℕ) := take n (w ++ (drop w.length (range n)))
 
@@ -23,20 +21,20 @@ def prepend (n : ℕ) (w : List ℕ) := takelen n w ++ w
 lemma prepend_len (n : ℕ) (w : List ℕ) : (prepend n w).length = w.length + n := by
    simp_all [takelen,prepend]; omega
 
-def GFW (P : Finset ℕ) (k : ℕ) : List ℕ :=
+def SFW (P : Finset ℕ) (k : ℕ) : List ℕ :=
  if P.pmin = 0 then []
  else
    if k ≤ P.pmin then range k
-    else prepend (pmin P) (GFW (reduced P) (k-pmin P))
+    else prepend (pmin P) (SFW (reduced P) (k-pmin P))
 
-lemma GFW_length (P : Finset ℕ) (k : ℕ) (not_triv : pmin P ≠ 0) : length (GFW P k) = k := by
+lemma SFW_length (P : Finset ℕ) (k : ℕ) (not_triv : pmin P ≠ 0) : length (SFW P k) = k := by
   by_cases short : k ≤ pmin P
-  · rw [GFW, if_neg not_triv, if_pos short]; simp
+  · rw [SFW, if_neg not_triv, if_pos short]; simp
   · have not_triv' := fun x ↦ not_triv ((reduced_triv_iff).mpr x)
-    have len := GFW_length (reduced P) (k - pmin P) not_triv'
-    rw [GFW, if_neg not_triv, if_neg short, prepend_len]; omega
+    have len := SFW_length (reduced P) (k - pmin P) not_triv'
+    rw [SFW, if_neg not_triv, if_neg short, prepend_len]; omega
 
-def FWword (P : Finset ℕ) : List ℕ := GFW P (FWlength P)
+def FWword (P : Finset ℕ) : List ℕ := SFW P (FWL P)
 
 @[simp]
 lemma nemp_pos_len (w : List α) (nemp : w ≠ []) : w.length ≠ 0 := by
@@ -62,20 +60,6 @@ theorem takelen_take_add (m k : Nat) (w : List ℕ) :
   takelen m w ++ take k w = take (m + k) (prepend m w) := by
     rw[take_add, prepend]; simp_all
 
-
-/- --one implication would be used in periods_prepend
- lemma periodicity_lemma_step (u v w : List α) :
- (u++w <+: u ++ (u++w) ∧ u++w <+: (u++v) ++ (u++w)) ↔ w <+: u ++ w ∧ w <+: v ++ w := by
-   simp[prefix_append_right_inj u]; intro pref_u
-   apply Iff.intro
-   · intro pref_uv
-     let ⟨s,eq⟩ := pref_u; rw[← eq, ← append_assoc] at pref_uv
-     exact (isPrefix_append_of_length (by simp)).mp pref_uv
-   · intro pref_v
-     let ⟨t, ht⟩ := pref_u; rewrite[← ht, ← append_assoc]
-     let ⟨t, ht⟩ := pref_v; rewrite[← ht]; simp
--/
-
 lemma periods_prepend (w : List ℕ) (m k : ℕ) (per1 : w.HasPeriod m) (per2 : w.HasPeriod k) :
   (prepend m w).HasPeriod  (m + k) := by
    have per1': (prepend m w).HasPeriod  m := period_prepend w m per1; clear per1
@@ -92,10 +76,7 @@ lemma periods_prepend_periods (w : List ℕ) (red_pers : ∀ q ∈ reduced P, w.
   intro p mem'
   by_cases p_pos: p = 0
   · aesop
-  · -- have pmem := (mem_singdiff).mp mem'
-    have pos : pmin P ≠ 0 := by intro zero; exact p_pos (pmin_zero_iff.mp zero p mem')
-    -- by exact mem_pmin_pos mem'
-    -- let Q := reduced P; let m := pmin P
+  · have pos : pmin P ≠ 0 := by intro zero; exact p_pos (pmin_zero_iff.mp zero p mem')
     have Q_mem : pmin P ∈ reduced P := pos_min_reduced_mem pos
     by_cases min_per : p = (pmin P)
     · simp_all[period_prepend w (pmin P) (red_pers (pmin P) Q_mem)]
@@ -109,8 +90,8 @@ lemma periods_prepend_periods (w : List ℕ) (red_pers : ∀ q ∈ reduced P, w.
           simp [reduced, redper]; apply Exists.intro p; aesop
         exact red_pers (p - (pmin P)) diff_mem
 
-lemma GFW_all_periods (P : Finset ℕ) (k p : ℕ) (per : p ∈ P) :
-  (GFW P k).HasPeriod  p := by
+lemma SFW_all_periods (P : Finset ℕ) (k p : ℕ) (per : p ∈ P) :
+  (SFW P k).HasPeriod  p := by
     by_cases p_pos : p = 0
     · aesop
     · let m := pmin P; let Q := reduced P;
@@ -119,17 +100,17 @@ lemma GFW_all_periods (P : Finset ℕ) (k p : ℕ) (per : p ∈ P) :
       cases (le_or_gt k m) with
       | inl short =>
         have k_le_p: k ≤ p := Nat.le_trans short (pmin_min p per p_pos)
-        rw[HasPeriod, GFW]
+        rw[HasPeriod, SFW]
         simp_all[m]
       | inr not_short =>
-        have reduced_pers (q : ℕ) (qmem : q ∈ reduced P) : (GFW Q (k-m)).HasPeriod q := by
-          refine GFW_all_periods Q (k - m) q ?_
+        have reduced_pers (q : ℕ) (qmem : q ∈ reduced P) : (SFW Q (k-m)).HasPeriod q := by
+          refine SFW_all_periods Q (k - m) q ?_
           simp_all[Q]
         have not_le: ¬ k ≤ m := by omega
-        have gfw : GFW P k = prepend m (GFW Q (k-m)) := by
-            rw [GFW]
+        have gfw : SFW P k = prepend m (SFW Q (k-m)) := by
+            rw [SFW]
             simp[m, not_le, m_pos, Q]
-        exact (gfw ▸ (periods_prepend_periods (GFW Q (k - m)) reduced_pers)) p per
+        exact (gfw ▸ (periods_prepend_periods (SFW Q (k - m)) reduced_pers)) p per
 
 --EXTRA
 lemma period_pref_drop (per : w.HasPeriod p) : drop p w <+: w := by
@@ -139,25 +120,25 @@ lemma period_pref_drop (per : w.HasPeriod p) : drop p w <+: w := by
   exact (prefix_append_right_inj (take p w)).mp this
 
 
-lemma GFW_prefix (ne_zero : pmin P ≠ 0) (lt_k : pmin P < k) :
-  GFW (reduced P) (k - pmin P) <+: GFW P k := by
-    have gfw : GFW P k = prepend (pmin P) (GFW (reduced P) (k - pmin P)) := by
-      rw[GFW, if_neg ne_zero, if_neg]; simp_all
-    have drop: drop (pmin P) (GFW P k) = GFW (reduced P) (k - pmin P) := by
+lemma SFW_prefix (ne_zero : pmin P ≠ 0) (lt_k : pmin P < k) :
+  SFW (reduced P) (k - pmin P) <+: SFW P k := by
+    have gfw : SFW P k = prepend (pmin P) (SFW (reduced P) (k - pmin P)) := by
+      rw[SFW, if_neg ne_zero, if_neg]; simp_all
+    have drop: drop (pmin P) (SFW P k) = SFW (reduced P) (k - pmin P) := by
       rw[prepend] at gfw; rw[gfw]; apply List.drop_left'
-      exact takelen_len (pmin P) (GFW (reduced P) (k - pmin P))
-    have per : (GFW P k).HasPeriod  (pmin P) := by
-     exact GFW_all_periods _ _ _ (pos_pmin_mem ne_zero)
+      exact takelen_len (pmin P) (SFW (reduced P) (k - pmin P))
+    have per : (SFW P k).HasPeriod  (pmin P) := by
+     exact SFW_all_periods _ _ _ (pos_pmin_mem ne_zero)
     have := period_pref_drop per
     rwa[drop] at this
 
-lemma GFW_alphabet (P : Finset ℕ) (k n : ℕ) (mem : n ∈ GFW P k) : n < k := by
+lemma SFW_alphabet (P : Finset ℕ) (k n : ℕ) (mem : n ∈ SFW P k) : n < k := by
   by_cases zero: pmin P = 0
-  · simp[GFW, zero] at mem
+  · simp[SFW, zero] at mem
   · -- cases' em (k ≤ pmin P) with short long
     by_cases short: k ≤ pmin P
-    · simp[GFW, zero, short] at mem; exact mem
-    · rw[GFW, if_neg zero, if_neg short] at mem
+    · simp[SFW, zero, short] at mem; exact mem
+    · rw[SFW, if_neg zero, if_neg short] at mem
       rw[prepend, takelen, mem_append] at mem
       cases mem with -- in_take in_gfw
       | inl in_take =>
@@ -165,14 +146,14 @@ lemma GFW_alphabet (P : Finset ℕ) (k n : ℕ) (mem : n ∈ GFW P k) : n < k :=
         rw[mem_append] at in_take
         cases in_take with -- in_gfw in_range
         | inl in_gfw =>
-          have ind := GFW_alphabet (reduced P) (k - pmin P) n in_gfw
+          have ind := SFW_alphabet (reduced P) (k - pmin P) n in_gfw
           omega
         | inr in_range =>
           apply mem_of_mem_drop at in_range
           rw [List.mem_range] at in_range
           omega
       | inr in_gfw =>
-        have ind := GFW_alphabet (reduced P) (k - pmin P) n in_gfw
+        have ind := SFW_alphabet (reduced P) (k - pmin P) n in_gfw
         omega
 
 /-
@@ -180,19 +161,19 @@ Characterization of new letters added when a word is prepended with its "prefix"
 than the word itself (see `takelen` and `prepend`)
 -/
 
-lemma GFW_new_letters (k i : ℕ) (k_gt : pmin P < k)
-  (i_in_gfw : i < (GFW P k).length) (i_new : (GFW (reduced P) (k - pmin P)).length ≤ i % (pmin P)) :
-  (GFW P k)[i] = i ∧ i%(pmin P) = i := by
-    let m:= pmin P; let w:= GFW P k; let w' := GFW (reduced P) (k - pmin P)
+lemma SFW_new_letters (k i : ℕ) (k_gt : pmin P < k)
+  (i_in_gfw : i < (SFW P k).length) (i_new : (SFW (reduced P) (k - pmin P)).length ≤ i % (pmin P)) :
+  (SFW P k)[i] = i ∧ i%(pmin P) = i := by
+    let m:= pmin P; let w:= SFW P k; let w' := SFW (reduced P) (k - pmin P)
     change w'.length ≤ i%m at i_new;
     have m_pos : 0 < m := by
        by_contra zero; simp at zero
-       have : GFW P k = [] := by rw[GFW, if_pos zero]
+       have : SFW P k = [] := by rw[SFW, if_pos zero]
        simp_all only [length_nil, Nat.not_lt_zero]
     have m_ne_zero: pmin P ≠ 0 := by exact Nat.ne_zero_of_lt m_pos
     have i_lt_k : i < k := by
-      simpa [GFW_length P k m_ne_zero] using i_in_gfw
-    have w'_len: w'.length = k - m := GFW_length (reduced P) (k - pmin P)
+      simpa [SFW_length P k m_ne_zero] using i_in_gfw
+    have w'_len: w'.length = k - m := SFW_length (reduced P) (k - pmin P)
       (reduced_nontriv_iff.mp m_ne_zero)
     have i_less_m : i < m := by
       by_contra le; simp at le
@@ -207,7 +188,7 @@ lemma GFW_new_letters (k i : ℕ) (k_gt : pmin P < k)
     rw[i_mod_m] at i_new
 
     have w_form: w = prepend m w' := by
-      unfold w; rw[GFW, if_neg, if_neg]; all_goals omega
+      unfold w; rw[SFW, if_neg, if_neg]; all_goals omega
 
     have w_i: w[i]? = i := by
       exact calc
@@ -228,25 +209,25 @@ lemma GFW_new_letters (k i : ℕ) (k_gt : pmin P < k)
     · exact (getElem_eq_iff i_in_gfw).mpr w_i
     · exact i_mod_m
 
-lemma GFW_old_letters (k i : ℕ) (k_gt : pmin P < k)
-  (i_in_gfw : i < (GFW P k).length) (i_old : i % (pmin P) < (GFW (reduced P) (k - pmin P)).length) :
-  (GFW P k)[i] < k - pmin P := by
-    let m:= pmin P; let w:= GFW P k; let w' := GFW (reduced P) (k - pmin P)
+lemma SFW_old_letters (k i : ℕ) (k_gt : pmin P < k)
+  (i_in_gfw : i < (SFW P k).length) (i_old : i % (pmin P) < (SFW (reduced P) (k - pmin P)).length) :
+  (SFW P k)[i] < k - pmin P := by
+    let m:= pmin P; let w:= SFW P k; let w' := SFW (reduced P) (k - pmin P)
     change i%m < w'.length at i_old;
     have k_ne_zero: k ≠ 0 := by exact Nat.ne_zero_of_lt k_gt
 
     have m_pos : 0 < m := by
        by_contra zero; simp at zero
-       have : GFW P k = [] := by rw[GFW, if_pos zero]
+       have : SFW P k = [] := by rw[SFW, if_pos zero]
        simp_all only [length_nil, Nat.not_lt_zero]
     have m_ne_zero: pmin P ≠ 0 := by exact Nat.ne_zero_of_lt m_pos
 
     have m_mem: m ∈ P := by exact pos_pmin_mem m_ne_zero
-    have per_m : w.HasPeriod m := GFW_all_periods P k m m_mem
+    have per_m : w.HasPeriod m := SFW_all_periods P k m m_mem
     have mod_m : ∀ i < w.length, w[i]? = w[i % m]? := hasPeriod_iff_mod.mp per_m
 
     have w_form: w = prepend m w' := by
-      unfold w; rw[GFW, if_neg, if_neg]; all_goals omega
+      unfold w; rw[SFW, if_neg, if_neg]; all_goals omega
 
     exact
       calc
@@ -266,12 +247,12 @@ lemma GFW_old_letters (k i : ℕ) (k_gt : pmin P < k)
               exact Nat.mod_lt i m_pos
         _ = w'[i%m] := by exact getElem?_eq_getElem i_old
         _ < k - m :=  by
-              refine GFW_alphabet (reduced P) (k-m) w'[i%m] ?_
+              refine SFW_alphabet (reduced P) (k-m) w'[i%m] ?_
               unfold w'; exact getElem_mem i_old
 
 theorem FW_length_correct (P : Finset ℕ) (ntriv : pmin P ≠ P.gcd id) :
-  ¬ (GFW P (FWlength P)).HasPeriod (P.gcd id) := by
-   let m:= pmin P; let d:= P.gcd id; let Q:= reduced P; let w:= GFW P (FWlength P)
+  ¬ (SFW P (FWL P)).HasPeriod (P.gcd id) := by
+   let m:= pmin P; let d:= P.gcd id; let Q:= reduced P; let w:= SFW P (FWL P)
    --have nemp: (P \ {0}).Nonempty := by exact nonepty_of_pmin_ne_gcd ntriv
    have m_pos: m ≠ 0 := by exact pmin_pos_of_pmin_ne_gcd ntriv
    have m_mem: m ∈ P := by exact pos_pmin_mem m_pos
@@ -291,62 +272,62 @@ theorem FW_length_correct (P : Finset ℕ) (ntriv : pmin P ≠ P.gcd id) :
      refine (Nat.le_of_dvd ?_ (gcd_dvd m_mem)); omega
 
 
-   have len_step: FWlength P = m + max (m-1) (FWlength Q) := by
-      rw[FWlength]; aesop
+   have len_step: FWL P = m + max (m-1) (FWL Q) := by
+      rw[FWL]; aesop
 
-   have len1: FWlength Q < FWlength P := by omega
-   have len2: ¬ FWlength P ≤ m := by omega
+   have len1: FWL Q < FWL P := by omega
+   have len2: ¬ FWL P ≤ m := by omega
 
-   have fw_step: w = prepend m (GFW Q (FWlength P - m)) := by
+   have fw_step: w = prepend m (SFW Q (FWL P - m)) := by
      unfold w
-     rw(config := {occs := .pos [1]})[GFW]
+     rw(config := {occs := .pos [1]})[SFW]
      rw[if_neg];
      · rw[if_neg]; exact len2;
      · exact m_pos
-   by_cases optimal: m - 1 ≤ FWlength Q
+   by_cases optimal: m - 1 ≤ FWL Q
    · intro d_per
-     have fwlen: FWlength Q = FWlength P - m := by omega
-     have nemp_step: GFW Q (FWlength Q) ≠ [] := by
+     have fwlen: FWL Q = FWL P - m := by omega
+     have nemp_step: SFW Q (FWL Q) ≠ [] := by
        intro nil; rw[eq_nil_iff_length_eq_zero] at nil
-       rw[GFW_length Q (FWlength Q) Q_m_pos] at nil
+       rw[SFW_length Q (FWL Q) Q_m_pos] at nil
        omega
      rw[fwlen.symm] at fw_step
-     have per_red: (GFW Q (FWlength Q)).HasPeriod (Q.gcd id) := by
+     have per_red: (SFW Q (FWL Q)).HasPeriod (Q.gcd id) := by
        --- důležitý krok pro indukci
        unfold Q; rw[reduced_gcd]
        rw[prepend] at fw_step
-       refine hasPeriod_factor_hasPeriod (takelen m (GFW Q (FWlength Q)))
-          (GFW Q (FWlength Q)) [] d ?_
+       refine hasPeriod_factor_hasPeriod (takelen m (SFW Q (FWL Q)))
+          (SFW Q (FWL Q)) [] d ?_
        rw[←fw_step, append_nil]; exact d_per
      have Q_triv: pmin Q = Q.gcd id := by
        by_contra Q_ntriv
        exact (FW_length_correct Q Q_ntriv) per_red
-     have fw_Q_len: FWlength Q = d - 1 := by
-        rw[FWlength]; simp[Q_triv, d]; rw[reduced_gcd]
+     have fw_Q_len: FWL Q = d - 1 := by
+        rw[FWL]; simp[Q_triv, d]; rw[reduced_gcd]
      omega
-   · have fw_len : FWlength P - m = m - 1 := by omega
-     have len : (GFW Q (m-1)).length = m-1 := by exact GFW_length Q (m - 1) Q_m_pos
-     have len_le : (GFW Q (m - 1)).length ≤ m := by
-        simp[GFW_length Q (m - 1) Q_m_pos]
-     have fw : w = GFW Q (m-1)++[m-1]++GFW Q (m-1) := by
+   · have fw_len : FWL P - m = m - 1 := by omega
+     have len : (SFW Q (m-1)).length = m-1 := by exact SFW_length Q (m - 1) Q_m_pos
+     have len_le : (SFW Q (m - 1)).length ≤ m := by
+        simp[SFW_length Q (m - 1) Q_m_pos]
+     have fw : w = SFW Q (m-1)++[m-1]++SFW Q (m-1) := by
         have sing: drop (m-1) (range m) = [m-1] := by
           simp[(Nat.succ_pred_eq_of_ne_zero m_pos) ▸ @List.range_succ (m-1)]
-        simp only [prepend, fw_len,takelen_short m (GFW Q (m-1)) len_le, len, sing] at fw_step
+        simp only [prepend, fw_len,takelen_short m (SFW Q (m-1)) len_le, len, sing] at fw_step
         assumption
 
-     -- we show that w has not period d by showing that its suffix [m-1]++GFW Q (m-1)
-     have goal: ¬ ([m-1]++GFW Q (m-1)).HasPeriod d := by
-       set u := [m-1]++GFW Q (m-1)
+     -- we show that w has not period d by showing that its suffix [m-1]++SFW Q (m-1)
+     have goal: ¬ ([m-1]++SFW Q (m-1)).HasPeriod d := by
+       set u := [m-1]++SFW Q (m-1)
        have len_u : u.length = m := by
-        unfold u; rw[length_append, GFW_length _ _ Q_m_pos]; simp; omega
+        unfold u; rw[length_append, SFW_length _ _ Q_m_pos]; simp; omega
        have d_less_u: d < u.length := by omega -- this is needed so that u[m-1] is a valid term
        have head: u[0] = m-1 := by exact rfl
-       have ud_mem: u[d] ∈ GFW Q (m-1) := by
-          have eq: u[d] = (GFW Q (m-1))[d-1] := by
+       have ud_mem: u[d] ∈ SFW Q (m-1) := by
+          have eq: u[d] = (SFW Q (m-1))[d-1] := by
             apply getElem_append_right; simp; omega
           rw[eq]
           exact getElem_mem _
-       have ud_small: u[d] < m-1 := by exact GFW_alphabet Q (m - 1) u[d] ud_mem
+       have ud_small: u[d] < m-1 := by exact SFW_alphabet Q (m - 1) u[d] ud_mem
        intro per
        rw[hasPeriod_iff_getElem?] at per
        have absurd: u[0] = u[d] := by
@@ -359,7 +340,7 @@ theorem FW_length_correct (P : Finset ℕ) (ntriv : pmin P ≠ P.gcd id) :
      proved auxiliar goal -/
      intro has_period; -- assume in Isabelle is more readable
      apply goal -- using the fact that negation is in fact implication
-     refine hasPeriod_factor_hasPeriod (GFW Q (m - 1)) ([m - 1] ++ GFW Q (m - 1)) [] d ?_
+     refine hasPeriod_factor_hasPeriod (SFW Q (m - 1)) ([m - 1] ++ SFW Q (m - 1)) [] d ?_
      simpa [fw] using has_period
  termination_by P.sum id
  decreasing_by
@@ -367,19 +348,19 @@ theorem FW_length_correct (P : Finset ℕ) (ntriv : pmin P ≠ P.gcd id) :
 
 theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
   (all_pers : ∀ p ∈ P, u.HasPeriod p) (m_ne_zero : pmin P ≠ 0) (i_in_u : i < u.length)
-  (j_in_u : j < u.length) (eq : (GFW P u.length)[i]? = (GFW P u.length)[j]?) : u[i] = u[j] := by
-    let m:= pmin P; let w:= GFW P (u.length); let k:= u.length;
-    let Q := reduced P; let u' := drop m u; let w' := GFW Q (u.length - m)
+  (j_in_u : j < u.length) (eq : (SFW P u.length)[i]? = (SFW P u.length)[j]?) : u[i] = u[j] := by
+    let m:= pmin P; let w:= SFW P (u.length); let k:= u.length;
+    let Q := reduced P; let u' := drop m u; let w' := SFW Q (u.length - m)
 
     -- have m_ne_zero: pmin P ≠ 0 := by exact pmin_pos.mpr non_triv
     -- have m_mem_pos: m ∈ P \ {0} := by exact pmin_mem.mpr non_triv
     have m_mem: m ∈ P := by exact pos_pmin_mem m_ne_zero
     have Q_m_ne_zero: pmin Q ≠ 0 := by exact reduced_nontriv_iff.mp m_ne_zero
     have w'_len: w'.length = k - m := by
-      unfold w'; rw[GFW_length]; exact Q_m_ne_zero
+      unfold w'; rw[SFW_length]; exact Q_m_ne_zero
     have u'_len: u'.length = k - m := by exact length_drop
 
-    have w_len : w.length = k := GFW_length P u.length m_ne_zero
+    have w_len : w.length = k := SFW_length P u.length m_ne_zero
     have w'_eq_u'len: w'.length = u'.length := by simp_all only [length_drop, w', u']
     --nasel aesop; ale pridal tam spoustu zbytecnosti
 
@@ -392,11 +373,11 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
     rw[getElem?_eq_getElem j_in_w, getElem?_eq_getElem i_in_w] at eq
     rw[Option.some_inj] at eq
 
-    /- The proof is by induction on the construction of GFW.
+    /- The proof is by induction on the construction of SFW.
       The base case is trivial: all letters are distinct. -/
     by_cases case: u.length ≤ m -- with base_case main_case
-    · have gfw: GFW P u.length = List.range k := by
-        rw[GFW, if_neg m_ne_zero, if_pos]; simp[m,case]
+    · have gfw: SFW P u.length = List.range k := by
+        rw[SFW, if_neg m_ne_zero, if_pos]; simp[m,case]
       have : w[i]? = some i := by
         unfold w; rw[gfw]; simp[k]; exact getElem?_range i_in_u
       have wi : w[i] = i := by exact (getElem_eq_iff i_in_w).mpr this
@@ -408,7 +389,7 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
       exact getElem_congr rfl ij i_in_u
 
     /- Two basic ideas for the main case:
-    1. The inductive construction of GFW is to extend `w'` by its prefix of length `m`.
+    1. The inductive construction of SFW is to extend `w'` by its prefix of length `m`.
     Since `u` is supposed to have a period `m`, the same construction applies to `u`.
     2. Since both `u` and `w` have a period `m`, we work with `i%m`,
     that is, we consider the prefix of length `m` only.
@@ -423,7 +404,7 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
       -- `w[i%m]` is a "new" letter
       | inl special =>
         have new_letter : w[i] = i ∧ i%m = i := by
-          apply GFW_new_letters u.length i (by omega)
+          apply SFW_new_letters u.length i (by omega)
           exact special
 
       -- then also `w[i%m]` is a "new" letter
@@ -432,14 +413,14 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
           have j_in_gfw: j%m < w.length := by omega --jak pomocí simpu??
             -- simpa[w_len,w'_len] using j_mod_small
           have j_old: w[j] < k-m := by
-            exact GFW_old_letters u.length j (by omega) j_in_w j_mod_small
+            exact SFW_old_letters u.length j (by omega) j_in_w j_mod_small
           have i_old: w[i] < k-m := by
               rwa[eq]
           have sed_contra : k-m ≤ w[i] := (new_letter.1.symm ▸ (new_letter.2 ▸ (w'_len ▸ special)))
           exact not_le_of_gt i_old sed_contra -- or just omega, even without sed_contra
 
         have new_letter_j : w[j] = j ∧ j%m = j := by
-          apply GFW_new_letters u.length j (by omega)
+          apply SFW_new_letters u.length j (by omega)
           exact j_special
 
         have : i = j := by omega
@@ -452,9 +433,9 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
         have j_mod_in_w' : j%m < w'.length := by
           by_contra j_special; simp at j_special
           have new_letter_j : w[j] = j ∧ j%m = j := by
-           apply GFW_new_letters u.length j (by omega); exact j_special
+           apply SFW_new_letters u.length j (by omega); exact j_special
           have i_old: w[i] < k-m := by
-            exact GFW_old_letters u.length i (by omega) i_in_w ordinary
+            exact SFW_old_letters u.length i (by omega) i_in_w ordinary
           have j_old: j < k-m := by omega
           omega
 
@@ -488,7 +469,7 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
         -- Period of w'
 
         have w_per_m: w.HasPeriod m := by
-          unfold w; exact GFW_all_periods P k m (by omega)
+          unfold w; exact SFW_all_periods P k m (by omega)
 
         have w_mod_m (a : ℕ) (a_in: a < w.length) (a_mod_in: a%m < w.length) : w[a] = w[a % m] := by
           have option:  w[a]? = w[a % m]? := (hasPeriod_iff_mod.mp w_per_m) a a_in
@@ -498,13 +479,13 @@ theorem FW_maximal_alphabet (P : Finset ℕ) (u : List ℕ) (i j : ℕ)
 
         have u'_pref: u' <+: u := by exact period_pref_drop (all_pers m m_mem)
 
-        have w'_pref: w' <+: w := by exact GFW_prefix m_ne_zero (by omega)
+        have w'_pref: w' <+: w := by exact SFW_prefix m_ne_zero (by omega)
 
         have IH  (h : w'[i%m]? = w'[j%m]?) : u'[i%m] = u'[j%m] := by
-          have eq1: w'[i%m]? = (GFW Q u'.length)[i % m]? := by
-            exact congrFun (congrArg getElem? (congrArg (GFW Q) (id (Eq.symm u'_len)))) (i % m)
-          have eq2: w'[j%m]? = (GFW Q u'.length)[j % m]? := by
-            exact congrFun (congrArg getElem? (congrArg (GFW Q) (id (Eq.symm u'_len)))) (j % m)
+          have eq1: w'[i%m]? = (SFW Q u'.length)[i % m]? := by
+            exact congrFun (congrArg getElem? (congrArg (SFW Q) (id (Eq.symm u'_len)))) (i % m)
+          have eq2: w'[j%m]? = (SFW Q u'.length)[j % m]? := by
+            exact congrFun (congrArg getElem? (congrArg (SFW Q) (id (Eq.symm u'_len)))) (j % m)
           rw[eq1,eq2] at h
           have u_len_decreases: u'.length < u.length := by omega
           exact (FW_maximal_alphabet Q u' (i%m) (j%m) u'_all_pers
