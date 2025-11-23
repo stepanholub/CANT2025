@@ -215,13 +215,9 @@ termination_by P.sum id
 decreasing_by
  exact reduce_decrease_sum eq
 
-lemma diff_eq_gcd_of_diff_dvd (p q : ℕ) (diff_dvd_q : p - q ∣ q) : (p - q) = p.gcd q := by
-  by_cases diff_pos : p - q = 0
-  · simp_all
-  have : p - q + q = p := by omega
-  have := (this ▸ (Nat.dvd_add_right (dvd_refl (p - q))).mpr diff_dvd_q)
-  exact Nat.dvd_antisymm (Nat.dvd_gcd this diff_dvd_q)
-   (Nat.dvd_sub (p.gcd_dvd_left q) (p.gcd_dvd_right q))
+lemma gcd_add_eq_of_dvd {a q : ℕ} (h : a ∣ q) : (q + a).gcd q = a := by
+  rw [Nat.gcd_self_add_left]
+  exact Nat.gcd_eq_left h
 
 lemma finset_gcd_nat_gcd (p q : ℕ) : Finset.gcd {p, q} id = p.gcd q := by
       have eq : insert q {p} = ({p, q} : Finset ℕ) := by aesop
@@ -392,7 +388,9 @@ lemma FWL_two_pers (p q : ℕ) (not_dvd1 : ¬ p ∣ q) (not_dvd2 : ¬ q ∣ p) :
           have := (@Nat.dvd_add_right q (p-q) q dvd).mpr (dvd_refl q); rwa[sum] at this
         exact not_dvd2 dvd1
       by_cases dvd' : (p - q) ∣ q
-      · have eq_gcd : (p - q) = p.gcd q := diff_eq_gcd_of_diff_dvd p q dvd'
+      · have eq_gcd :  (p - q) = p.gcd q := by
+          have : (q + (p - q)) = p := by omega
+          simpa [this] using Eq.symm (gcd_add_eq_of_dvd dvd')
         have diff_le : p - q ≤ q := by rw[eq_gcd]; exact Nat.gcd_le_right p (by omega)
         have diff_pos : p - q ≠ 0 := by omega
         have diff_min : Finset.pmin {p - q, q} = p - q := by
