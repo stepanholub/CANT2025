@@ -10,7 +10,7 @@ A version of the theory is included in the AFP. See https://www.isa-afp.org/entr
 *)
 
 theory CoWBasic
-  imports "HOL-Library.Sublist" Arithmetical_Hints Reverse_Symmetry "HOL-Eisbach.Eisbach_Tools" CoW_Power.List_Power
+  imports "HOL-Library.Sublist" Arithmetical_Hints Reverse_Symmetry "HOL-Eisbach.Eisbach_Tools" List_Power
 begin
 
 chapter "Basics of Combinatorics on Words"
@@ -2311,7 +2311,7 @@ qed
 
 section "Power and its properties"
 
-text\<open>The core facts about iterated concatenation of a list are given in the theory @{theory CoW_Power.List_Power}. Word powers are an important research topic in Combinatorics on Words.
+text\<open>The core facts about iterated concatenation of a list are given in the theory @{theory Draft.List_Power}. Word powers are an important research topic in Combinatorics on Words.
  We adopt a specific notation for the word power.
 \<close>
 
@@ -2368,10 +2368,10 @@ lemma nemp_exp_pos: "w \<noteq> \<epsilon> \<Longrightarrow> r\<^sup>@k = w \<Lo
 lemma nemp_pow_nemp: "t\<^sup>@m \<noteq> \<epsilon> \<Longrightarrow> t \<noteq> \<epsilon>"
   by auto
 
-lemma emp_pow_emp: "t = \<epsilon> \<Longrightarrow> t\<^sup>@m = \<epsilon>"
+lemma emp_pow_emp: "t = \<epsilon> \<Longrightarrow> t^^m = \<epsilon>"
   by auto
 
-lemma list_pow_emp [intro]: "t = \<epsilon> \<or> m = 0 \<Longrightarrow> t\<^sup>@m = \<epsilon>"
+lemma list_pow_emp [intro]: "t = \<epsilon> \<or> m = 0 \<Longrightarrow> t^^m = \<epsilon>"
   using nemp_pow_nemp by auto
 
 lemma list_pow_emp_iff [simp]: "t\<^sup>@m = \<epsilon> \<longleftrightarrow> t = \<epsilon> \<or> m = 0"
@@ -3036,7 +3036,7 @@ qed
 
 section Commutation
 
-text\<open>The solution of the easiest nontrivial word equation, @{term "x \<cdot> y = y \<cdot> x"}, is contained in @{theory CoW_Power.List_Power} as @{thm comm_append_pow_list_iff[no_vars]}.\<close>
+text\<open>The solution of the easiest nontrivial word equation, @{term "x \<cdot> y = y \<cdot> x"}, is contained in @{theory Draft.List_Power} as @{thm comm_append_pow_list_iff[no_vars]}.\<close>
 
 lemmas comm = comm_append_pow_list_iff
 
