@@ -10,30 +10,36 @@ title: Formalization of multiperiodic words with Isabelle and Lean
 
 <h2 id="introduction">Introduction</h2>
 
-<p>This is a page accompanying the chapter <i>Formalization of combinatorics of finite words with Isabelle and Lean</i> published in the book CANT 2025.</p> It provides 
-
-<ul>
-  <li>link to the code described in the chapter</li>
-  <li>basic instructions of how to use it</li>
-</ul>
-    </main>
+<p>This is a page accompanying the chapter <i>Formalization of combinatorics of finite words with Isabelle and Lean</i> published in the book CANT 2025.</p> 
+   </main>
   </body>
 </html>
 
 <h2 id="setup">Setup</h2>
 
 <ul>
-  <li>Clone the repository from GitHub (see the link on the top of the page). This assumes git is installed on your system.</li>
+  <li>Getting the files:
+    <ul> 
+      <li> Clone the repository from GitHub (see the link on the top of the page). This assumes git is installed on your system.</li>
+      <li> Alternatively, it is possible to just download the zipped folder, and unpack.</li>
+    </ul>
+    
   <li>Install the <a href="https://isabelle.in.tum.de/">current release of Isabelle</a></li>
-  <li>Install the <a href="https://leanprover.github.io/"> Lean 4 proof assistant (including VS Code and its Lean extension)</a></li>
+  <li>Install the <a href="https://leanprover.github.io/"> Lean 4 proof assistant (including and via VS Code and its Lean extension)</a></li>
 </ul>
 
 <h2 id="isabelle">Isabelle code</h2>
 <p>The Isabelle code is located in the <code>isabelle</code> folder. The main file is <code>Multiperiodic.thy</code>. 
 Run Isabelle, and in the jEdit editor, open the file.</p>
 
-<p>The folder contains a standalone collection of theories. Note that possibly slightly different versions of background theories included in the folder are also part of the <a href="https://www.isa-afp.org/">Archive of Formal Proofs</a>.</p>
+<p>The folder contains a standalone collection of theories. Note that possibly slightly different version of background theories is included in the folder are also part of the <a href="https://www.isa-afp.org/">Archive of Formal Proofs</a>.</p>
 
 <h2 id="lean">Lean code</h2>
 
-<p>The Lean code is located in the <code>lean/CANT2025</code> folder. The theory is divided into three files. The files depend on Mathlib, the standard library for Lean formalizations. To work with the code, you need to have Mathlib installed, see the Setup section above.</p>
+<p>The Lean code is located in the <code>lean/CANT2025</code> folder. The theory is divided into three files. The files depend on Mathlib, the standard library for Lean formalizations.</p>
+     <ul>
+    <li>Open <code>Multiperiodic.lean</code> and agree with restarting the Lean server.</li>
+    <li> Missing packages are then installed in the folder <code>lean/CANT2025/.lake</code>. This may take around 15 minutes and the final size of the folder is about 1.2 GB.</li>
+    <li> If an error is reported, it may be caused by the antivirus software. Pausing the antivirus software during installation may help.</li>
+  </ul>
+
